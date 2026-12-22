@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ByStemo.Scope.Core\ByStemo.Scope.Core.csproj" />
+    <ProjectReference Include="..\ByStemo.Scope.Data\ByStemo.Scope.Data.csproj" />
+    <ProjectReference Include="..\ByStemo.Scope.Services\ByStemo.Scope.Services.csproj" />
+    <ProjectReference Include="..\ByStemo.Scope.Settings\ByStemo.Scope.Settings.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.11" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>
+

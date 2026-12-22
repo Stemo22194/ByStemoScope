@@ -1,0 +1,143 @@
+﻿<Page x:Class="ByStemo.Scope.UI.Pages.ClientsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="Transparent">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Clienti" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="Gestisci i clienti e le loro informazioni di contatto"
+                           Style="{StaticResource MutedText}"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="{DynamicResource color-surface-muted}"
+                        CornerRadius="{DynamicResource radius-full}"
+                        Padding="12,6"
+                        Margin="0,0,12,0">
+                    <TextBlock x:Name="CountText"
+                               Style="{StaticResource CaptionText}"
+                               Text="0 clienti"/>
+                </Border>
+                <Button Style="{StaticResource PrimaryButton}"
+                        Content="+ Nuovo cliente"
+                        Padding="14,9"
+                        Click="AddClient_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Table -->
+        <Border Style="{StaticResource Card}" Grid.Row="1" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Padding="20,18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Elenco clienti" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Cerca"
+                                       Style="{StaticResource MutedText}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"/>
+                            <Grid Width="260">
+                                <Border Style="{StaticResource InputShell}">
+                                    <TextBox x:Name="SearchBox"
+                                             TextChanged="SearchBox_TextChanged"
+                                             VerticalContentAlignment="Center"
+                                             ToolTip="Cerca per azienda, contatto, email o telefono"/>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="ClientsGrid"
+                              AutoGenerateColumns="False"
+                              CanUserSortColumns="False"
+                              SelectionMode="Single"
+                              HorizontalScrollBarVisibility="Disabled">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="2.4*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="30" Height="30" CornerRadius="999"
+                                                    Background="{Binding AvatarBrush}">
+                                                <TextBlock Text="{Binding Initials}"
+                                                           Foreground="{Binding AvatarForeground}"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CompanyName}"
+                                                           FontWeight="SemiBold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding ContactDisplay}"
+                                                           Style="{StaticResource MutedText}"
+                                                           Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="240"/>
+                            <DataGridTextColumn Header="Telefono" Binding="{Binding Phone}" Width="150"/>
+                            <DataGridTextColumn Header="Settore" Binding="{Binding Sector}" Width="150"/>
+                            <DataGridTextColumn Header="Creato" Binding="{Binding CreatedText}" Width="110"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border x:Name="EmptyState" Background="Transparent" Visibility="Collapsed">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource color-accent-soft}">
+                                <TextBlock Text="C"
+                                           FontSize="24"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Nessun cliente trovato"
+                                       Style="{StaticResource CardTitle}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,16,0,4"/>
+                            <TextBlock Text="Aggiungi il primo cliente per iniziare a costruire le consulenze."
+                                       Style="{StaticResource MutedText}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="340"/>
+                            <Button Style="{StaticResource PrimaryButton}"
+                                    Content="Nuovo cliente"
+                                    Margin="0,18,0,0"
+                                    Click="AddClient_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>
+

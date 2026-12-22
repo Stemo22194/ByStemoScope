@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ByStemo.Scope.Core/ByStemo.Scope.Core.csproj" />
+    <Project Path="src/ByStemo.Scope.Data/ByStemo.Scope.Data.csproj" />
+    <Project Path="src/ByStemo.Scope.Services/ByStemo.Scope.Services.csproj" />
+    <Project Path="src/ByStemo.Scope.Settings/ByStemo.Scope.Settings.csproj" />
+    <Project Path="src/ByStemo.Scope.UI/ByStemo.Scope.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ByStemo.Scope.Tests/ByStemo.Scope.Tests.csproj" />
+  </Folder>
+</Solution>

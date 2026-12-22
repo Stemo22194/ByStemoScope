@@ -1,0 +1,19 @@
+﻿<UserControl x:Class="ByStemo.Scope.UI.Controls.KpiCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <TextBlock Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       Style="{StaticResource CaptionText}"/>
+            <TextBlock Text="{Binding Value, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontFamily="{StaticResource font-display}"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource color-text}"
+                       Margin="0,8,0,4"/>
+            <TextBlock Text="{Binding Note, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       Style="{StaticResource MutedText}"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

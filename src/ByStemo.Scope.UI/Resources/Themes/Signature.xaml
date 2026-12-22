@@ -1,0 +1,40 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="color-primary" Color="#171D2A"/>
+    <SolidColorBrush x:Key="color-primary-hover" Color="#222A3A"/>
+    <SolidColorBrush x:Key="color-primary-active" Color="#0E131C"/>
+    <SolidColorBrush x:Key="color-on-primary" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="color-background" Color="#F2F0EA"/>
+    <SolidColorBrush x:Key="color-surface" Color="#FFFDF9"/>
+    <SolidColorBrush x:Key="color-surface-muted" Color="#EFECE3"/>
+    <SolidColorBrush x:Key="color-surface-inverse" Color="#171D2A"/>
+
+    <SolidColorBrush x:Key="color-text" Color="#171D2A"/>
+    <SolidColorBrush x:Key="color-text-muted" Color="#5B6170"/>
+    <SolidColorBrush x:Key="color-text-inverse" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="color-border" Color="#DDD7CA"/>
+    <SolidColorBrush x:Key="color-border-strong" Color="#BDB4A4"/>
+
+    <SolidColorBrush x:Key="color-accent" Color="#C58B63"/>
+    <SolidColorBrush x:Key="color-accent-hover" Color="#D09A75"/>
+    <SolidColorBrush x:Key="color-accent-soft" Color="#F6EAE1"/>
+    <SolidColorBrush x:Key="color-on-accent" Color="#1B1F28"/>
+
+    <SolidColorBrush x:Key="color-success" Color="#2F6B45"/>
+    <SolidColorBrush x:Key="color-success-soft" Color="#E8F1EA"/>
+    <SolidColorBrush x:Key="color-warning" Color="#96601A"/>
+    <SolidColorBrush x:Key="color-warning-soft" Color="#F7EDDC"/>
+    <SolidColorBrush x:Key="color-danger" Color="#A33A32"/>
+    <SolidColorBrush x:Key="color-danger-hover" Color="#B85C50"/>
+    <SolidColorBrush x:Key="color-danger-active" Color="#8E3B32"/>
+    <SolidColorBrush x:Key="color-danger-soft" Color="#F6E7E3"/>
+    <SolidColorBrush x:Key="color-info" Color="#35508C"/>
+    <SolidColorBrush x:Key="color-info-soft" Color="#E9EDF5"/>
+
+    <SolidColorBrush x:Key="color-focus" Color="#A8775A"/>
+    <SolidColorBrush x:Key="color-nav-hover" Color="#14FFFFFF"/>
+</ResourceDictionary>
+
+
