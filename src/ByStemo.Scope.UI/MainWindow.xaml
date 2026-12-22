@@ -76,7 +76,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar -->
+<!-- Sidebar -->
         <Border Grid.Column="0" Background="{DynamicResource color-surface-inverse}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -85,17 +85,23 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
+                <!-- Diagonal pattern overlay -->
+                <Canvas Grid.RowSpan="3" IsHitTestVisible="False" Opacity="0.06">
+                    <Path Data="M-80,600 L500,-40 H690 L110,600 Z" Fill="{DynamicResource color-accent}"/>
+                    <Path Data="M170,640 L750,-10 H910 L330,640 Z" Fill="{DynamicResource color-text-inverse}" Opacity="0.72"/>
+                    <Path Data="M440,640 L1020,-10 H1160 L580,640 Z" Fill="{DynamicResource color-surface-inverse}"/>
+                </Canvas>
+
                 <Border Padding="22,22,22,16">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource color-accent}" VerticalAlignment="Center">
-                            <TextBlock Text="B"
-                                       FontFamily="{StaticResource font-display}"
-                                       FontSize="18"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource color-on-accent}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
-                        </Border>
+                        <Grid Width="40" Height="40" VerticalAlignment="Center">
+                            <Viewbox Width="40" Height="40">
+                                <Canvas Width="140" Height="125">
+                                    <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-accent}"/>
+                                    <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-text-inverse}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="ByStemo"
                                        FontFamily="{StaticResource font-display}"

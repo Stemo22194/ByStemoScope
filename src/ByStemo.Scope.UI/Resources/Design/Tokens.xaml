@@ -5,9 +5,15 @@
     <!-- ============================================================
          Typography
          ============================================================ -->
-    <FontFamily x:Key="font-display">Manrope</FontFamily>
+<FontFamily x:Key="font-display">Manrope</FontFamily>
     <FontFamily x:Key="font-body">Inter</FontFamily>
     <FontFamily x:Key="font-mono">Consolas</FontFamily>
+
+    <!-- ============================================================
+         Brand monogram (B/S interlock) - geometry from Design System
+         ============================================================ -->
+    <Geometry x:Key="monogram-accent-geometry">M 49,53 L 67,73 L 91,74 L 97,78 L 96,87 L 79,109 L 99,109 L 121,81 L 121,68 L 116,61 L 110,58 L 85,53 Z M 30,32 L 38,42 L 47,38 L 58,38 L 68,40 L 112,40 L 99,23 L 92,19 L 43,19 L 39,20 Z</Geometry>
+    <Geometry x:Key="monogram-primary-geometry">M 22,43 L 13,56 L 12,63 L 14,69 L 51,108 L 69,109 L 76,100 L 61,89 L 26,51 Z</Geometry>
 
     <sys:Double x:Key="font-size-2xs">11</sys:Double>
     <sys:Double x:Key="font-size-xs">12</sys:Double>
@@ -111,12 +117,31 @@
         <Setter Property="Effect" Value="{StaticResource shadow-sm}"/>
     </Style>
 
-    <Style x:Key="CardFlat" TargetType="Border">
+<Style x:Key="CardFlat" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource color-surface}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{DynamicResource radius-lg}"/>
         <Setter Property="Padding" Value="20"/>
+    </Style>
+
+    <!-- Soft card: no hard border, larger radius, softer shadow -->
+    <Style x:Key="CardSoft" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource radius-xl}"/>
+        <Setter Property="Padding" Value="24"/>
+        <Setter Property="Effect" Value="{StaticResource shadow-md}"/>
+    </Style>
+
+    <!-- Hero card: gradient-ish accent header via background -->
+    <Style x:Key="CardHero" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource radius-xl}"/>
+        <Setter Property="Padding" Value="24"/>
+        <Setter Property="Effect" Value="{StaticResource shadow-md}"/>
     </Style>
 
     <Style x:Key="InputShell" TargetType="Border">

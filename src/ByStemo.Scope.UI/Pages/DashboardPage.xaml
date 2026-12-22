@@ -140,14 +140,13 @@
 
                         <Border x:Name="EmptyState" Background="Transparent" Visibility="Collapsed">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource color-accent-soft}">
-                                    <TextBlock Text="+"
-                                               FontFamily="{StaticResource font-display}"
-                                               FontSize="26"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource color-primary}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+<Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource color-accent-soft}">
+                                    <Viewbox Width="28" Height="28">
+                                        <Canvas Width="140" Height="125">
+                                            <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-primary}"/>
+                                            <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-accent}"/>
+                                        </Canvas>
+                                    </Viewbox>
                                 </Border>
                                 <TextBlock Text="Nessuna consulenza ancora"
                                            Style="{StaticResource CardTitle}"
