@@ -25,7 +25,7 @@ public partial class ConsultationPage : Page
         "gdpr", "accessibility", "hosting", "maintenance", "training", "migration", "seo", "performance"
     };
 
-    private readonly Client _client;
+    private Client _client;
     private readonly DatabaseInitializer _db;
     private readonly ProjectRepository _projectRepo;
     private readonly FeatureRepository _featureRepo;
@@ -41,7 +41,7 @@ public partial class ConsultationPage : Page
     private bool _isSaving;
     private bool _isLoaded;
 
-    public ConsultationPage(Client client)
+public ConsultationPage(Client client)
     {
         InitializeComponent();
         _client = client;
@@ -71,6 +71,11 @@ public partial class ConsultationPage : Page
         Loaded += async (_, _) => await LoadFeaturesAsync();
     }
 
+public ConsultationPage(Client client, int projectId) : this(client)
+        {
+            _projectId = projectId;
+        }
+
     private async Task LoadFeaturesAsync()
     {
         try
@@ -91,12 +96,59 @@ public partial class ConsultationPage : Page
             _filteredItems = new List<FeatureItem>(_allFeatureItems);
             ApplyFilter();
 
-            _isLoaded = true;
+_isLoaded = true;
             UpdateAll();
+
+            if (_projectId > 0)
+                await ApplyExistingProjectAsync();
         }
         catch
         {
             _isLoaded = true;
+        }
+    }
+
+private async Task ApplyExistingProjectAsync()
+    {
+        try
+        {
+            var project = await _projectRepo.GetByIdAsync(_projectId);
+            if (project == null) return;
+
+            if (project.Client != null) _client = project.Client;
+
+            TitleBox.Text = project.Title;
+            ClientNameText.Text = project.Client?.CompanyName ?? _client.CompanyName;
+            ClientViewTitle.Text = project.Client?.CompanyName ?? _client.CompanyName;
+
+            if (ProjectTypeCombo.Items.Contains(project.ProjectType))
+                ProjectTypeCombo.SelectedItem = project.ProjectType;
+
+            var selectedIds = project.ProjectFeatures.Select(pf => pf.FeatureId).ToHashSet();
+            var priorityMap = project.ProjectFeatures.ToDictionary(pf => pf.FeatureId, pf => pf.Priority.ToString());
+            foreach (var item in _allFeatureItems)
+            {
+                item.IsSelected = selectedIds.Contains(item.Feature.Id);
+                if (priorityMap.TryGetValue(item.Feature.Id, out var pr))
+                    item.Priority = pr;
+            }
+            ApplyFilter();
+
+            foreach (var c in project.Constraints)
+            {
+                var ci = _constraintItems.FirstOrDefault(x => x.Key == c.ConstraintKey);
+                if (ci != null) ci.IsIncluded = c.IsIncluded;
+            }
+            ConstraintsList.ItemsSource = null;
+            ConstraintsList.ItemsSource = _constraintItems;
+
+            NotesBox.Text = project.Notes ?? string.Empty;
+
+            UpdateAll();
+        }
+        catch
+        {
+            // keep UI stable
         }
     }
 

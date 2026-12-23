@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ByStemo.Scope.Core.Models;
 using ByStemo.Scope.Data;
@@ -18,41 +19,65 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        ThemeManager.Initialize();
-
-        Log.Logger = new LoggerConfiguration()
-            .WriteTo.File(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope", "logs", "app-.log"),
-                rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7)
-            .CreateLogger();
-
-        var services = new ServiceCollection();
-
-        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope");
-        Directory.CreateDirectory(appData);
-        var dbPath = Path.Combine(appData, "data.db");
-
-        var dbInit = new DatabaseInitializer(dbPath);
-        dbInit.Initialize();
-        services.AddSingleton(dbInit);
-
-        // Seed features
-        var seeder = new FeatureSeeder(dbInit);
-        seeder.SeedAsync().GetAwaiter().GetResult();
-
-        services.AddSingleton<ClientRepository>();
-        services.AddSingleton<FeatureRepository>();
-        services.AddSingleton<ProjectRepository>();
-        services.AddSingleton<IEstimationService, EstimationService>();
-        services.AddSingleton<ISentimentService, SentimentService>();
-        services.AddSingleton<PdfService>();
-
-        services.AddSingleton<AppSettings>(sp =>
+        DispatcherUnhandledException += (s, args) =>
         {
-            var settings = new AppSettings { DatabasePath = dbPath };
-            return settings;
-        });
+            MessageBox.Show($"Errore non gestito:{Environment.NewLine}{args.Exception}", "ByStemo Scope - Errore", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
 
-        Services = services.BuildServiceProvider();
+        AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+        {
+            var ex = args.ExceptionObject as Exception ?? new Exception("Errore sconosciuto");
+            MessageBox.Show($"Errore critico:{Environment.NewLine}{ex}", "ByStemo Scope - Errore critico", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+
+        try
+        {
+            ThemeManager.Initialize();
+
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.File(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope", "logs", "app-.log"),
+                    rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7)
+                .CreateLogger();
+
+            var services = new ServiceCollection();
+
+            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope");
+            Directory.CreateDirectory(appData);
+            var dbPath = Path.Combine(appData, "data.db");
+
+            var dbInit = new DatabaseInitializer(dbPath);
+            dbInit.Initialize();
+            services.AddSingleton(dbInit);
+
+            // Seed features
+            var seeder = new FeatureSeeder(dbInit);
+            seeder.SeedAsync().GetAwaiter().GetResult();
+
+            services.AddSingleton<ClientRepository>();
+            services.AddSingleton<FeatureRepository>();
+            services.AddSingleton<ProjectRepository>();
+            services.AddSingleton<IEstimationService, EstimationService>();
+            services.AddSingleton<ISentimentService, SentimentService>();
+            services.AddSingleton<PdfService>();
+
+            services.AddSingleton<AppSettings>(sp =>
+            {
+                var settings = new AppSettings { DatabasePath = dbPath };
+                return settings;
+            });
+
+            Services = services.BuildServiceProvider();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Errore all'avvio:{Environment.NewLine}{ex}", "ByStemo Scope - Errore avvio", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+
+        MainWindow = new MainWindow();
+        MainWindow.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)

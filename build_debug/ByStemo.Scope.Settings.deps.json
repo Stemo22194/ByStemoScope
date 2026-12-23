@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "ByStemo.Scope.Settings/1.0.0": {
+        "dependencies": {
+          "ByStemo.Scope.Core": "1.0.0"
+        },
+        "runtime": {
+          "ByStemo.Scope.Settings.dll": {}
+        }
+      },
+      "ByStemo.Scope.Core/1.0.0": {
+        "runtime": {
+          "ByStemo.Scope.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ByStemo.Scope.Settings/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ByStemo.Scope.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

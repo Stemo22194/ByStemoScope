@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ByStemo.Scope.Core.Models;
 using ByStemo.Scope.Data;
 using ByStemo.Scope.Data.Repositories;
@@ -18,6 +19,7 @@ public partial class DashboardPage : Page
     private readonly ProjectRepository _projects;
     private readonly ClientRepository _clients;
     private readonly FeatureRepository _features;
+    private List<DashboardProject> _allProjects = new();
 
     public DashboardPage()
     {
@@ -55,9 +57,8 @@ public partial class DashboardPage : Page
             KpiFeatures.Value = features.Count.ToString();
             KpiFeatures.Note = "Funzionalità disponibili";
 
-            var items = projects.Select(p => new DashboardProject(p)).ToList();
-            ProjectsGrid.ItemsSource = items;
-            CountText.Text = $"{items.Count} {(items.Count == 1 ? "progetto" : "progetti")}";
+            _allProjects = projects.Select(p => new DashboardProject(p)).ToList();
+            ApplyFilters();
 
             var order = new[]
             {
@@ -82,12 +83,84 @@ public partial class DashboardPage : Page
                 summary.Maximum = max;
 
             StatusList.ItemsSource = summaries;
-            EmptyState.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            EmptyState.Visibility = _allProjects.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch
         {
-            CountText.Text = "Dati non disponibili";
+            // keep UI stable
         }
+    }
+
+    private void ApplyFilters()
+    {
+        if (SearchBox == null || StatusFilterCombo == null || ProjectsGrid == null || EmptyState == null || _allProjects == null)
+            return;
+        var search = (SearchBox.Text ?? string.Empty).Trim().ToLowerInvariant();
+        var statusFilter = (StatusFilterCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Tutti gli stati";
+
+        var filtered = _allProjects.Where(p =>
+        {
+            if (!string.IsNullOrEmpty(search) &&
+                !(p.Title.ToLowerInvariant().Contains(search) ||
+                  p.ClientName.ToLowerInvariant().Contains(search)))
+                return false;
+            if (statusFilter != "Tutti gli stati" && p.StatusLabel != statusFilter)
+                return false;
+            return true;
+        }).ToList();
+
+        ProjectsGrid.ItemsSource = filtered;
+        EmptyState.Visibility = filtered.Count == 0 && _allProjects.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilters();
+
+    private void StatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilters();
+
+    private void KpiActive_Click(object sender, MouseButtonEventArgs e) => SetStatusFilter("InProgress");
+    private void KpiValue_Click(object sender, MouseButtonEventArgs e) => SetStatusFilter("Tutti gli stati");
+    private void KpiClients_Click(object sender, MouseButtonEventArgs e) => GoClients_Click(sender, new RoutedEventArgs());
+    private void KpiFeatures_Click(object sender, MouseButtonEventArgs e) { }
+
+    private void SetStatusFilter(string status)
+    {
+        foreach (ComboBoxItem item in StatusFilterCombo.Items)
+        {
+            if (item.Content?.ToString() == status)
+            {
+                StatusFilterCombo.SelectedItem = item;
+                return;
+            }
+        }
+        StatusFilterCombo.SelectedIndex = 0;
+    }
+
+    private async void ViewDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not int id) return;
+        var project = await _projects.GetByIdAsync(id);
+        if (project == null) return;
+        AppServices.Navigation.Navigate(new ConsultationDetailsPage(project), "Dettagli consulenza", project.Title);
+    }
+
+    private void EditProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not int id) return;
+        var dp = _allProjects.FirstOrDefault(p => p.Project.Id == id);
+        if (dp == null) return;
+        var client = dp.Project.Client;
+        if (client == null) return;
+        AppServices.Navigation.Navigate(new ConsultationPage(client, id), "Modifica consulenza", dp.Project.Title);
+    }
+
+    private async void DeleteProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not int id) return;
+        var result = MessageBox.Show("Eliminare questa consulenza? L'operazione non è reversibile.",
+            "Conferma eliminazione", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (result != MessageBoxResult.Yes) return;
+        await _projects.DeleteAsync(id);
+        await LoadDataAsync();
     }
 
     private static string SoftFor(ProjectStatus status) => status switch
@@ -118,6 +191,3 @@ public partial class DashboardPage : Page
     private void GoClients_Click(object sender, RoutedEventArgs e)
         => AppServices.Navigation.Navigate(new ClientsPage(), "Clienti", "Rubrica e schede dei clienti");
 }
-
-
-
