@@ -1,4 +1,4 @@
-using ByStemo.Scope.Core.Models;
+﻿using ByStemo.Scope.Core.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
@@ -96,6 +96,52 @@ public class ProjectRepository
             PaymentMode = project.PaymentMode?.ToString(),
             project.Notes, project.TranscriptPath, project.AudioPath
         });
+    }
+
+    public async Task UpdateStatusAsync(int id, ProjectStatus status)
+    {
+        using var conn = _db.CreateConnection();
+        await conn.ExecuteAsync("UPDATE Projects SET Status = @Status, UpdatedAt = datetime('now') WHERE Id = @Id",
+            new { Id = id, Status = status.ToString() });
+    }
+
+    /// <summary>Copies a project as a new draft, private features included. Returns the new id.</summary>
+    public async Task<int> DuplicateAsync(int id)
+    {
+        using var conn = _db.CreateConnection();
+        using var transaction = conn.BeginTransaction();
+
+        var copy = await conn.ExecuteScalarAsync<int>(
+            @"INSERT INTO Projects (ClientId, Title, ProjectType, Status, BudgetIndicative, EstimatedDays, EstimatedCost, FinalCost, Discount, PaymentMode, Notes)
+              SELECT ClientId, Title || ' (copia)', ProjectType, @Draft, BudgetIndicative, EstimatedDays, EstimatedCost, FinalCost, Discount, PaymentMode, Notes
+              FROM Projects WHERE Id = @Id;
+              SELECT last_insert_rowid();", new { Id = id, Draft = ProjectStatus.Draft.ToString() }, transaction);
+
+        var links = (await conn.QueryAsync<(int LinkId, int FeatureId, int? Owner)>(
+            "SELECT pf.Id, pf.FeatureId, f.ProjectId FROM ProjectFeatures pf JOIN Features f ON f.Id = pf.FeatureId WHERE pf.ProjectId = @Id",
+            new { Id = id }, transaction)).ToList();
+        foreach (var (linkId, featureId, owner) in links)
+        {
+            // A private feature belongs to one project only, so the copy gets its own.
+            var target = owner == null
+                ? featureId
+                : await conn.ExecuteScalarAsync<int>(
+                    @"INSERT INTO Features (Name, Description, Category, ProjectType, EstimatedDays, BasePrice, IsMandatory, SortOrder, IsActive, ProjectId, IsCustom)
+                      SELECT Name, Description, Category, ProjectType, EstimatedDays, BasePrice, IsMandatory, SortOrder, IsActive, @Copy, IsCustom
+                      FROM Features WHERE Id = @FeatureId;
+                      SELECT last_insert_rowid();", new { Copy = copy, FeatureId = featureId }, transaction);
+            await conn.ExecuteAsync(
+                @"INSERT INTO ProjectFeatures (ProjectId, FeatureId, Priority, CustomDays, CustomPrice, Notes)
+                  SELECT @Copy, @Target, Priority, CustomDays, CustomPrice, Notes FROM ProjectFeatures WHERE Id = @LinkId",
+                new { Copy = copy, Target = target, LinkId = linkId }, transaction);
+        }
+
+        await conn.ExecuteAsync(
+            @"INSERT INTO ProjectConstraints (ProjectId, ConstraintKey, IsIncluded, Notes)
+              SELECT @Copy, ConstraintKey, IsIncluded, Notes FROM ProjectConstraints WHERE ProjectId = @Id",
+            new { Copy = copy, Id = id }, transaction);
+        transaction.Commit();
+        return copy;
     }
 
     public async Task DeleteAsync(int id)

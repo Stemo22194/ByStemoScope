@@ -1,193 +1,142 @@
 ﻿<Window x:Class="ByStemo.Scope.UI.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="clr-namespace:ByStemo.Scope.UI"
         Title="ByStemo Scope"
+        Icon="Resources/AppIcon.ico"
         Width="1280" Height="820"
         MinWidth="1080" MinHeight="720"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource color-background}"
-        UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display">
+        Style="{StaticResource AppWindow}">
     <Window.Resources>
-        <ControlTemplate x:Key="NavItemTemplate" TargetType="Button">
-            <Border Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{DynamicResource radius-md}"
-                    Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-            </Border>
-        </ControlTemplate>
         <Style x:Key="NavItem" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource color-text-inverse}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="Foreground" Value="{StaticResource color-inverse-muted}"/>
+            <Setter Property="Height" Value="44"/>
             <Setter Property="Margin" Value="0,2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="FontSize" Value="{StaticResource font-size-base}"/>
-            <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-            <Setter Property="Template" Value="{StaticResource NavItemTemplate}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Hover" Background="{DynamicResource color-nav-hover}" CornerRadius="12" Opacity="0"/>
+                            <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
+                                <ui:Icon Width="19" Height="19" Data="{Binding Path=(ui:Ui.Icon), RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource HoverIn}"/></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard Storyboard="{StaticResource HoverOut}"/></Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource color-nav-hover}"/>
-                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource color-text-inverse}"/></Trigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="NavItemActive" TargetType="Button" BasedOn="{StaticResource NavItem}">
-            <Setter Property="Background" Value="{DynamicResource color-accent-soft}"/>
-            <Setter Property="Foreground" Value="{DynamicResource color-primary}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource color-accent}"/>
-            <Setter Property="BorderThickness" Value="3,0,0,0"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource color-accent-soft}"/>
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Foreground" Value="{DynamicResource color-text-inverse}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Background="{StaticResource color-inverse-line}" CornerRadius="12"/>
+                            <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
+                                <ui:Icon Width="19" Height="19" Foreground="{DynamicResource color-accent}"
+                                         Data="{Binding Path=(ui:Ui.Icon), RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
-        <ControlTemplate x:Key="ThemeSwatchTemplate" TargetType="Button">
-            <Border Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="999"/>
-        </ControlTemplate>
-
         <Style x:Key="ThemeSwatch" TargetType="Button">
-            <Setter Property="Template" Value="{StaticResource ThemeSwatchTemplate}"/>
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="BorderThickness" Value="2"/>
-            <Setter Property="BorderBrush" Value="#66FFFFFF"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.5" CornerRadius="15" Background="Transparent">
+                            <Ellipse Fill="{TemplateBinding Background}" Margin="4"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid Background="{DynamicResource color-background}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="264"/>
+            <ColumnDefinition Width="244"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-<!-- Sidebar -->
-        <Border Grid.Column="0" Background="{DynamicResource color-surface-inverse}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- Diagonal pattern overlay -->
-                <Canvas Grid.RowSpan="3" IsHitTestVisible="False" Opacity="0.06">
-                    <Path Data="M-80,600 L500,-40 H690 L110,600 Z" Fill="{DynamicResource color-accent}"/>
-                    <Path Data="M170,640 L750,-10 H910 L330,640 Z" Fill="{DynamicResource color-text-inverse}" Opacity="0.72"/>
-                    <Path Data="M440,640 L1020,-10 H1160 L580,640 Z" Fill="{DynamicResource color-surface-inverse}"/>
-                </Canvas>
-
-                <Border Padding="22,22,22,16">
-                    <StackPanel Orientation="Horizontal">
-                        <Grid Width="40" Height="40" VerticalAlignment="Center">
-                            <Viewbox Width="40" Height="40">
-                                <Canvas Width="140" Height="125">
-                                    <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-accent}"/>
-                                    <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-text-inverse}"/>
-                                </Canvas>
-                            </Viewbox>
-                        </Grid>
-                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="ByStemo"
-                                       FontFamily="{StaticResource font-display}"
-                                       FontSize="16"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource color-text-inverse}"/>
-                            <TextBlock Text="Scope"
-                                       FontFamily="{StaticResource font-body}"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource color-text-inverse}"
-                                       Opacity="0.6"/>
-                        </StackPanel>
+        <!-- Sidebar: a detached plate -->
+        <Border Margin="12,8,0,12" CornerRadius="22" Background="{DynamicResource color-surface-inverse}" Padding="12,22,12,16">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,26">
+                    <Viewbox Width="42" Height="38">
+                        <Canvas Width="140" Height="125">
+                            <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-accent}"/>
+                            <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-text-inverse}"/>
+                        </Canvas>
+                    </Viewbox>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="BY STEMO" FontFamily="{StaticResource font-display}" FontSize="15" FontWeight="ExtraBold"
+                                   Foreground="{DynamicResource color-text-inverse}"/>
+                        <TextBlock Text="Scope" FontSize="12" Foreground="{StaticResource color-inverse-muted}"/>
                     </StackPanel>
-                </Border>
+                </StackPanel>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Disabled" Padding="12,4,12,12">
-                    <StackPanel>
-                        <TextBlock Text="NAVEGAZIONE"
-                                   Style="{StaticResource CaptionText}"
-                                   Foreground="{DynamicResource color-text-inverse}"
-                                   Opacity="0.45"
-                                   Margin="8,8,8,10"/>
-                        <Button x:Name="NavDashboard" Tag="dashboard" Style="{StaticResource NavItem}" Content="Dashboard" Click="Nav_Click"/>
-                        <Button x:Name="NavNewConsultation" Tag="new" Style="{StaticResource NavItem}" Content="Nuova consulenza" Click="Nav_Click"/>
-                        <Button x:Name="NavClients" Tag="clients" Style="{StaticResource NavItem}" Content="Clienti" Click="Nav_Click"/>
-                        <Button x:Name="NavSettings" Tag="settings" Style="{StaticResource NavItem}" Content="Impostazioni" Click="Nav_Click"/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="10,0">
+                    <Border Height="1" Background="{StaticResource color-inverse-line}" Margin="0,0,0,14"/>
+                    <TextBlock x:Name="ThemeLabel" FontSize="12" Foreground="{StaticResource color-inverse-muted}"/>
+                    <StackPanel Orientation="Horizontal" Margin="-5,8,0,0">
+                        <Button x:Name="SwatchCore" Style="{StaticResource ThemeSwatch}" Background="#4778E8" Tag="core" ToolTip="Core, grafite e blu" AutomationProperties.Name="Tema Core" Click="Theme_Click"/>
+                        <Button x:Name="SwatchDynamic" Style="{StaticResource ThemeSwatch}" Background="#B8D96B" Tag="dynamic" ToolTip="Dynamic, monocromo e lime" AutomationProperties.Name="Tema Dynamic" Click="Theme_Click" Margin="4,0"/>
+                        <Button x:Name="SwatchSignature" Style="{StaticResource ThemeSwatch}" Background="#C58B63" Tag="signature" ToolTip="Signature, notte e rame" AutomationProperties.Name="Tema Signature" Click="Theme_Click"/>
                     </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
-                <Border Grid.Row="2" Padding="16,12,16,18">
-                    <StackPanel>
-                        <Border Height="1" Background="{DynamicResource color-nav-hover}" Margin="0,0,0,14"/>
-                        <TextBlock Text="ASPETTO"
-                                   Style="{StaticResource CaptionText}"
-                                   Foreground="{DynamicResource color-text-inverse}"
-                                   Opacity="0.55"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,8">
-                            <Button Style="{StaticResource ThemeSwatch}" Background="#17191E" Tag="core" ToolTip="Tema Core" Click="Theme_Click"/>
-                            <Button Style="{StaticResource ThemeSwatch}" Background="#B8D96B" Tag="dynamic" ToolTip="Tema Dynamic" Click="Theme_Click" Margin="8,0,0,0"/>
-                            <Button Style="{StaticResource ThemeSwatch}" Background="#C58B63" Tag="signature" ToolTip="Tema Signature" Click="Theme_Click" Margin="8,0,0,0"/>
-                        </StackPanel>
-                        <TextBlock Text="ByStemo Scope · v1.0"
-                                   FontFamily="{StaticResource font-body}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource color-text-inverse}"
-                                   Opacity="0.45"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                <StackPanel>
+                    <Button x:Name="NavDashboard" Tag="dashboard" ui:Ui.Icon="{StaticResource icon-dashboard}" ToolTip="Ctrl+1" Style="{StaticResource NavItem}" Content="Dashboard" Click="Nav_Click"/>
+                    <Button x:Name="NavNewConsultation" Tag="new" ui:Ui.Icon="{StaticResource icon-plus}" ToolTip="Ctrl+2" Style="{StaticResource NavItem}" Content="Nuova consulenza" Click="Nav_Click"/>
+                    <Button x:Name="NavClients" Tag="clients" ui:Ui.Icon="{StaticResource icon-clients}" ToolTip="Ctrl+3" Style="{StaticResource NavItem}" Content="Clienti" Click="Nav_Click"/>
+                    <Button x:Name="NavCatalog" Tag="catalog" ui:Ui.Icon="{StaticResource icon-catalog}" ToolTip="Ctrl+4" Style="{StaticResource NavItem}" Content="Catalogo" Click="Nav_Click"/>
+                    <Button x:Name="NavSettings" Tag="settings" ui:Ui.Icon="{StaticResource icon-settings}" ToolTip="Ctrl+5" Style="{StaticResource NavItem}" Content="Impostazioni" Click="Nav_Click"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- Content -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Background="{DynamicResource color-surface}"
-                    BorderBrush="{DynamicResource color-border}"
-                    BorderThickness="0,0,0,1"
-                    Padding="24,16">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="HeaderTitle" Style="{StaticResource PageTitle}" Text="Dashboard"/>
-                        <TextBlock x:Name="HeaderSubtitle" Style="{StaticResource MutedText}"
-                                   Text="Panoramica delle tue consulenze"
-                                   Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource PrimaryButton}"
-                                Content="+ Nuova consulenza"
-                                Padding="14,9"
-                                Click="NewConsultation_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+            <DockPanel Margin="28,20,24,16" MinHeight="48">
+                <Button x:Name="NewConsultationButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="20,0,0,0"
+                        ui:Ui.Icon="{StaticResource icon-plus}" Content="Nuova consulenza" ToolTip="Ctrl+N" Click="NewConsultation_Click"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderTitle" Style="{StaticResource PageTitle}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HeaderSubtitle" Style="{StaticResource MutedText}" Margin="1,2,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
 
-            <Frame x:Name="ContentHost" Grid.Row="1" NavigationUIVisibility="Hidden" Margin="24,20,24,24" Background="Transparent"/>
+            <Frame x:Name="ContentHost" Grid.Row="1" NavigationUIVisibility="Hidden" Focusable="False" Margin="22,0,18,12"/>
         </Grid>
     </Grid>
 </Window>
-
-

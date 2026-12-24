@@ -1,0 +1,56 @@
+﻿<Page x:Class="ByStemo.Scope.UI.Pages.CatalogPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="clr-namespace:ByStemo.Scope.UI"
+      Style="{StaticResource AppPage}">
+    <ContentControl Style="{StaticResource Bezel}" Padding="12,14,12,8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="10,0,8,10">
+                <Button DockPanel.Dock="Right" ui:Ui.Icon="{StaticResource icon-plus}" Content="Nuova" ToolTip="Aggiungi una funzionalità al catalogo" Margin="10,0,0,0" Click="Add_Click"/>
+                <ComboBox x:Name="FilterCombo" DockPanel.Dock="Right" Width="184" Margin="10,0,0,0"
+                          AutomationProperties.Name="Funzionalità da mostrare" SelectionChanged="Filter_Changed"/>
+                <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="230" ui:Ui.Icon="{StaticResource icon-search}"
+                         ui:Ui.Placeholder="Cerca una funzionalità" AutomationProperties.Name="Cerca nel catalogo" TextChanged="Search_Changed"/>
+                <TextBlock x:Name="CountText" Style="{StaticResource CardTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+
+            <DataGrid x:Name="FeaturesGrid" Grid.Row="1">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Funzionalità" Width="*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource OptionalLine}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Consigliata per" Binding="{Binding TypeLabel}" Width="130" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Categoria" Binding="{Binding CategoryLabel}" Width="112" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Giorni" Binding="{Binding DaysText}" SortMemberPath="Feature.EstimatedDays" Width="78"
+                                        HeaderStyle="{StaticResource HeaderRight}" ElementStyle="{StaticResource CellMoney}"/>
+                    <DataGridTemplateColumn Width="92" CanUserSort="False">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-edit}" ToolTip="Modifica" AutomationProperties.Name="Modifica" Click="Edit_Click"/>
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-trash}" ToolTip="Togli dal catalogo" AutomationProperties.Name="Togli dal catalogo" Click="Remove_Click" Visibility="{Binding RemoveVisibility}"/>
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-restore}" ToolTip="Rimetti a catalogo" AutomationProperties.Name="Rimetti a catalogo" Click="Restore_Click" Visibility="{Binding RestoreVisibility}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock x:Name="NoResults" Grid.Row="1" Visibility="Collapsed" Text="Nessuna funzionalità in questo elenco."
+                       Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </ContentControl>
+</Page>

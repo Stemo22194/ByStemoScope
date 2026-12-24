@@ -9,9 +9,23 @@ namespace ByStemo.Scope.UI.Windows;
 
 public partial class ClientDialog : Window
 {
-    public ClientDialog()
+    private readonly Client? _original;
+
+    public ClientDialog(Client? original = null)
     {
         InitializeComponent();
+        _original = original;
+        if (original == null)
+            return;
+
+        Title = HeadingText.Text = "Modifica cliente";
+        CompanyNameBox.Text = original.CompanyName;
+        ContactNameBox.Text = original.ContactName ?? string.Empty;
+        SectorBox.Text = original.Sector ?? string.Empty;
+        EmailBox.Text = original.Email ?? string.Empty;
+        PhoneBox.Text = original.Phone ?? string.Empty;
+        WebsiteBox.Text = original.WebsiteUrl ?? string.Empty;
+        NotesBox.Text = original.Notes ?? string.Empty;
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -36,6 +50,7 @@ public partial class ClientDialog : Window
 
         var client = new Client
         {
+            Id = _original?.Id ?? 0,
             CompanyName = CompanyNameBox.Text.Trim(),
             ContactName = ContactNameBox.Text.Trim(),
             Email = email,
@@ -49,7 +64,10 @@ public partial class ClientDialog : Window
         {
             var db = App.Services.GetRequiredService<DatabaseInitializer>();
             var repo = new ClientRepository(db);
-            await repo.InsertAsync(client);
+            if (_original == null)
+                await repo.InsertAsync(client);
+            else
+                await repo.UpdateAsync(client);
             DialogResult = true;
             Close();
         }

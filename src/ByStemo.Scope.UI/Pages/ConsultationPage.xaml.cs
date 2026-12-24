@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Threading;
 using ByStemo.Scope.Core.Interfaces;
 using ByStemo.Scope.Core.Models;
@@ -15,6 +14,7 @@ using ByStemo.Scope.Data.Repositories;
 using ByStemo.Scope.Services;
 using ByStemo.Scope.UI.ViewModels;
 using Dapper;
+using Serilog;
 
 namespace ByStemo.Scope.UI.Pages;
 
@@ -24,6 +24,16 @@ public partial class ConsultationPage : Page
     {
         "gdpr", "accessibility", "hosting", "maintenance", "training", "migration", "seo", "performance"
     };
+
+    private static readonly PaymentMode?[] PaymentModes =
+    {
+        null, PaymentMode.Upfront, PaymentMode.Milestone, PaymentMode.Installments
+    };
+
+    private sealed record FeatureSource(string Label, Func<FeatureItem, bool> Matches)
+    {
+        public override string ToString() => Label;
+    }
 
     private Client _client;
     private readonly DatabaseInitializer _db;
@@ -38,6 +48,8 @@ public partial class ConsultationPage : Page
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(800) };
 
     private int _projectId;
+    private Project? _existing;
+    private decimal _discount;
     private bool _isSaving;
     private bool _isLoaded;
 
@@ -55,7 +67,6 @@ public ConsultationPage(Client client)
         _saveTimer.Tick += OnSaveTimerTick;
 
         ClientNameText.Text = client.CompanyName;
-        ClientViewTitle.Text = client.CompanyName;
         TitleBox.Text = $"Progetto {client.CompanyName}";
 
         foreach (ProjectType type in Enum.GetValues(typeof(ProjectType)))
@@ -63,12 +74,30 @@ public ConsultationPage(Client client)
 
         ProjectTypeCombo.SelectedIndex = 0;
 
+        StatusCombo.ItemsSource = LabelConverter.StatusFlow;
+        StatusCombo.SelectedItem = ProjectStatus.Draft;
+
+        PaymentCombo.ItemsSource = PaymentModes.Select(Labels.For).ToList();
+        PaymentCombo.SelectedIndex = 0;
+
+        SourceCombo.ItemsSource = new List<FeatureSource>
+        {
+            new("Consigliate", item => item.IsSuggested),
+            new("Tutto il catalogo", _ => true),
+            new("Selezionate", item => item.IsSelected),
+            new("Personalizzate", item => item.IsCustom)
+        }.Concat(Enum.GetValues<ProjectType>()
+            .Where(type => type != ProjectType.Custom)
+            .Select(type => new FeatureSource(LabelConverter.For(type), item => item.Feature.ProjectType == type)))
+        .ToList();
+        SourceCombo.SelectedIndex = 0;
+
         foreach (var key in ConstraintKeys)
-            _constraintItems.Add(new ConstraintItem(key, ConstraintLabel(key)));
+            _constraintItems.Add(new ConstraintItem(key, Labels.ForConstraint(key)));
 
         ConstraintsList.ItemsSource = _constraintItems;
 
-        Loaded += async (_, _) => await LoadFeaturesAsync();
+        Loaded += async (_, _) => await LoadAsync();
     }
 
 public ConsultationPage(Client client, int projectId) : this(client)
@@ -76,88 +105,224 @@ public ConsultationPage(Client client, int projectId) : this(client)
             _projectId = projectId;
         }
 
-    private async Task LoadFeaturesAsync()
+    private async Task LoadAsync()
     {
-        try
-        {
-            var type = ProjectTypeCombo.SelectedItem is ProjectType selectedType ? selectedType : ProjectType.Vetrina;
-            var features = await _featureRepo.GetByProjectTypeAsync(type);
-
-            _allFeatureItems = features.Select(feature =>
-            {
-                var existing = _allFeatureItems.FirstOrDefault(item => item.Feature.Id == feature.Id);
-                return new FeatureItem(feature)
-                {
-                    IsSelected = existing?.IsSelected ?? feature.IsMandatory,
-                    Priority = existing?.Priority ?? (feature.IsMandatory ? "Must" : "Should")
-                };
-            }).ToList();
-
-            _filteredItems = new List<FeatureItem>(_allFeatureItems);
-            ApplyFilter();
-
-_isLoaded = true;
-            UpdateAll();
-
-            if (_projectId > 0)
-                await ApplyExistingProjectAsync();
-        }
-        catch
-        {
-            _isLoaded = true;
-        }
-    }
-
-private async Task ApplyExistingProjectAsync()
-    {
-        try
-        {
-            var project = await _projectRepo.GetByIdAsync(_projectId);
-            if (project == null) return;
-
-            if (project.Client != null) _client = project.Client;
-
-            TitleBox.Text = project.Title;
-            ClientNameText.Text = project.Client?.CompanyName ?? _client.CompanyName;
-            ClientViewTitle.Text = project.Client?.CompanyName ?? _client.CompanyName;
-
-            if (ProjectTypeCombo.Items.Contains(project.ProjectType))
-                ProjectTypeCombo.SelectedItem = project.ProjectType;
-
-            var selectedIds = project.ProjectFeatures.Select(pf => pf.FeatureId).ToHashSet();
-            var priorityMap = project.ProjectFeatures.ToDictionary(pf => pf.FeatureId, pf => pf.Priority.ToString());
-            foreach (var item in _allFeatureItems)
-            {
-                item.IsSelected = selectedIds.Contains(item.Feature.Id);
-                if (priorityMap.TryGetValue(item.Feature.Id, out var pr))
-                    item.Priority = pr;
-            }
-            ApplyFilter();
-
-            foreach (var c in project.Constraints)
-            {
-                var ci = _constraintItems.FirstOrDefault(x => x.Key == c.ConstraintKey);
-                if (ci != null) ci.IsIncluded = c.IsIncluded;
-            }
-            ConstraintsList.ItemsSource = null;
-            ConstraintsList.ItemsSource = _constraintItems;
-
-            NotesBox.Text = project.Notes ?? string.Empty;
-
-            UpdateAll();
-        }
-        catch
-        {
-            // keep UI stable
-        }
-    }
-
-    private void ProjectType_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_isLoaded)
+        if (_isLoaded)
             return;
 
-        _ = LoadFeaturesAsync();
+        try
+        {
+            if (_projectId > 0)
+            {
+                _existing = await _projectRepo.GetByIdAsync(_projectId)
+                    ?? throw new InvalidOperationException($"Progetto {_projectId} non trovato");
+                ShowExisting(_existing);
+            }
+
+            await LoadFeaturesAsync();
+        }
+        catch (Exception ex)
+        {
+            // _isLoaded stays false: autosave must never overwrite a project that was not read.
+            Log.Error(ex, "Caricamento della consulenza non riuscito");
+            SaveStatus.Text = "Errore di caricamento";
+            SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-danger");
+            return;
+        }
+
+        _isLoaded = true;
+        RefreshEstimate();
+
+        // A new consultation is stored right away; opening an existing one changes nothing.
+        if (_existing == null)
+            ScheduleSave();
+    }
+
+    private void ShowExisting(Project project)
+    {
+        if (project.Client != null)
+            _client = project.Client;
+
+        TitleBox.Text = project.Title;
+        ClientNameText.Text = _client.CompanyName;
+        ProjectTypeCombo.SelectedItem = project.ProjectType;
+        StatusCombo.SelectedItem = project.Status;
+        NotesBox.Text = project.Notes ?? string.Empty;
+        PaymentCombo.SelectedIndex = Array.IndexOf(PaymentModes, project.PaymentMode);
+        _discount = project.Discount;
+        DiscountBox.Text = _discount == 0 ? string.Empty : _discount.ToString("0.##");
+
+        foreach (var constraint in project.Constraints)
+        {
+            var item = _constraintItems.FirstOrDefault(x => x.Key == constraint.ConstraintKey);
+            if (item != null) item.IsIncluded = constraint.IsIncluded;
+        }
+        ConstraintsList.ItemsSource = null;
+        ConstraintsList.ItemsSource = _constraintItems;
+    }
+
+    private ProjectType CurrentType
+        => ProjectTypeCombo.SelectedItem is ProjectType type ? type : ProjectType.Vetrina;
+
+    private async Task LoadFeaturesAsync()
+    {
+        var features = await _featureRepo.GetForProjectAsync(_projectId);
+
+        // Agreed features no longer in the catalogue must stay visible, or saving would drop them.
+        if (_existing != null)
+            features.AddRange(_existing.ProjectFeatures
+                .Where(pf => pf.Feature != null && features.All(f => f.Id != pf.FeatureId))
+                .Select(pf => pf.Feature!)
+                .ToList());
+
+        _allFeatureItems = features.Select(feature =>
+        {
+            var item = new FeatureItem(feature);
+            if (_existing == null)
+            {
+                item.IsSelected = feature.IsMandatory && feature.ProjectType == CurrentType;
+            }
+            else if (_existing.ProjectFeatures.FirstOrDefault(pf => pf.FeatureId == feature.Id) is { } saved)
+            {
+                item.IsSelected = true;
+                item.Priority = saved.Priority.ToString();
+            }
+            return item;
+        }).ToList();
+
+        ApplyFilter();
+    }
+
+    // Swaps the standard set of the old type for that of the new one; anything else the user picked stays.
+    private void ProjectType_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isLoaded || e.RemovedItems.Count == 0)
+            return;
+
+        var previous = (ProjectType)e.RemovedItems[0]!;
+        foreach (var item in _allFeatureItems.Where(item => item.IsMandatory))
+        {
+            if (item.Feature.ProjectType == previous) item.IsSelected = false;
+            else if (item.Feature.ProjectType == CurrentType) item.IsSelected = true;
+        }
+
+        ApplyFilter();
+        UpdateAll();
+    }
+
+    private void OnStatusChanged(object sender, SelectionChangedEventArgs e) => UpdateAll();
+
+    private async void AddFeature_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_isLoaded || !await EnsureStoredAsync())
+            return;
+
+        var dialog = new Windows.FeatureDialog(_projectId) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true)
+            await AddFeatureAsync(dialog.Result!);
+    }
+
+    private async Task AddFeatureAsync(Feature feature)
+    {
+        try
+        {
+            feature.Id = await _featureRepo.InsertAsync(feature);
+        }
+        catch (Exception ex)
+        {
+            ShowFeatureError(ex);
+            return;
+        }
+
+        _allFeatureItems.Add(new FeatureItem(feature) { IsSelected = true });
+
+        // Make sure the new entry is on screen whatever filter was active.
+        FeatureSearch.Text = string.Empty;
+        CategoryCombo.SelectedIndex = 0;
+        SourceCombo.SelectedIndex = 0;
+        ApplyFilter();
+        UpdateAll();
+        FeaturesScroll.ScrollToEnd();
+    }
+
+    private async void EditFeature_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: FeatureItem item })
+            return;
+
+        var dialog = new Windows.FeatureDialog(_projectId, item.Feature) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true)
+            await EditFeatureAsync(item, dialog.Result!);
+    }
+
+    private async Task EditFeatureAsync(FeatureItem item, Feature feature)
+    {
+        try
+        {
+            await _featureRepo.UpdateAsync(feature);
+        }
+        catch (Exception ex)
+        {
+            ShowFeatureError(ex);
+            return;
+        }
+
+        _allFeatureItems[_allFeatureItems.IndexOf(item)] =
+            new FeatureItem(feature) { IsSelected = item.IsSelected, Priority = item.Priority };
+        ApplyFilter();
+        UpdateAll();
+    }
+
+    private async void RemoveFeature_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: FeatureItem item })
+            return;
+
+        var message = item.Feature.ProjectId != null
+            ? $"Eliminare \"{item.Name}\" da questo progetto? L'operazione non è reversibile."
+            : $"Togliere \"{item.Name}\" dal catalogo e da questo progetto? Gli altri progetti che la usano la mantengono.";
+        if (MessageBox.Show(message, "Conferma rimozione", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            await RemoveFeatureAsync(item);
+    }
+
+    private async Task RemoveFeatureAsync(FeatureItem item)
+    {
+        // Drop it from the page first, so an autosave cannot write it back.
+        var index = _allFeatureItems.IndexOf(item);
+        _allFeatureItems.RemoveAt(index);
+        try
+        {
+            await WaitForSaveAsync();
+            await _featureRepo.RemoveAsync(item.Feature);
+        }
+        catch (Exception ex)
+        {
+            _allFeatureItems.Insert(Math.Min(index, _allFeatureItems.Count), item);
+            ShowFeatureError(ex);
+        }
+        ApplyFilter();
+        UpdateAll();
+    }
+
+    private static void ShowFeatureError(Exception ex)
+    {
+        Log.Error(ex, "Modifica delle funzionalità non riuscita");
+        MessageBox.Show("Non è stato possibile salvare la funzionalità. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private async Task WaitForSaveAsync()
+    {
+        while (_isSaving)
+            await Task.Delay(30);
+    }
+
+    // A private feature needs the project's id, which a new consultation gets at its first save.
+    private async Task<bool> EnsureStoredAsync()
+    {
+        await WaitForSaveAsync();
+        if (_projectId == 0)
+            await SaveAsync();
+        return _projectId > 0;
     }
 
     private void CategoryCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilter();
@@ -166,20 +331,35 @@ private async Task ApplyExistingProjectAsync()
 
     private void ApplyFilter()
     {
+        // Selection events fire while the page is still being built.
+        if (!IsInitialized)
+            return;
+
         var search = (FeatureSearch.Text ?? string.Empty).Trim().ToLowerInvariant();
         var category = (CategoryCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "Tutte";
 
+        var source = SourceCombo.SelectedItem as FeatureSource;
+        foreach (var item in _allFeatureItems)
+            item.CurrentType = CurrentType;
+
         _filteredItems = _allFeatureItems.Where(item =>
+            (source == null || source.Matches(item)) &&
             (category == "Tutte" || item.Category == category) &&
             (string.IsNullOrEmpty(search) ||
              item.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
              (item.Description ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase))).ToList();
 
         FeaturesList.ItemsSource = _filteredItems;
+        NoFeatures.Visibility = _filteredItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnFeatureChanged(object sender, RoutedEventArgs e) => UpdateAll();
-    private void OnPriorityChanged(object sender, SelectionChangedEventArgs e) => UpdateAll();
+    private void OnPriorityChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // The first selection only reflects the bound value; it is not an edit.
+        if (e.RemovedItems.Count > 0)
+            UpdateAll();
+    }
     private void OnConstraintChanged(object sender, RoutedEventArgs e) => UpdateAll();
     private void OnInputChanged(object sender, TextChangedEventArgs e) => UpdateAll();
 
@@ -188,18 +368,56 @@ private async Task ApplyExistingProjectAsync()
         if (!_isLoaded)
             return;
 
+        RefreshEstimate();
+        ScheduleSave();
+    }
+
+    private void RefreshEstimate()
+    {
         var project = BuildProject();
         var (days, cost) = _estimation.Calculate(project, _settings);
 
-        EstimateTotalText.Text = UIHelpers.FormatCurrency(cost);
-        EstimateMetaText.Text = $"{days} giorni · {project.ProjectFeatures.Count} funzionalità selezionate";
+        EstimateTotalText.Text = UIHelpers.FormatCurrency(Math.Max(0m, cost - _discount));
+        EstimateMetaText.Text = $"{days} giorni · {project.PricedFeatures.Count()} funzionalità"
+            + (_discount > 0 ? $" · sconto {UIHelpers.FormatCurrency(_discount)}" : string.Empty);
+        ShowDiscountHint(cost);
 
-        ClientViewFeatures.ItemsSource = project.ProjectFeatures
-            .Select(pf => $"• {pf.Feature?.Name}")
+        ClientViewFeatures.ItemsSource = project.PricedFeatures
+            .Select(pf => pf.Feature?.Name ?? string.Empty)
             .ToList();
+    }
 
-        ClientViewTotal.Text = UIHelpers.FormatCurrency(cost);
-        ScheduleSave();
+    private void Discount_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!_isLoaded)
+            return;
+
+        // Only a valid amount within the limit replaces the current one.
+        var (_, cost) = _estimation.Calculate(BuildProject(), _settings);
+        if (UIHelpers.TryParseAmount(DiscountBox.Text, out var amount) && amount <= MaxDiscount(cost) && amount != _discount)
+        {
+            _discount = amount;
+            UpdateAll();
+        }
+        else
+        {
+            ShowDiscountHint(cost);
+        }
+    }
+
+    private decimal MaxDiscount(decimal cost) => Math.Round(cost * _settings.MaxDiscountPercent / 100m, 2);
+
+    private void ShowDiscountHint(decimal cost)
+    {
+        var limit = $"{_settings.MaxDiscountPercent:0.##}% ({UIHelpers.FormatCurrency(MaxDiscount(cost))})";
+        var valid = UIHelpers.TryParseAmount(DiscountBox.Text, out var amount);
+        var applied = valid && amount == _discount;
+        var error = !valid ? "Importo non valido: lo sconto non è cambiato."
+            : amount > MaxDiscount(cost) ? $"Supera il massimo del {limit}" + (applied ? "." : ": non applicato.")
+            : null;
+
+        DiscountHint.Text = error ?? $"Massimo {limit}";
+        DiscountHint.SetResourceReference(TextBlock.ForegroundProperty, error == null ? "color-text-muted" : "color-danger");
     }
 
     private Project BuildProject()
@@ -212,18 +430,36 @@ private async Task ApplyExistingProjectAsync()
                 ? $"Progetto {_client.CompanyName}"
                 : TitleBox.Text.Trim(),
             ProjectType = ProjectTypeCombo.SelectedItem is ProjectType type ? type : ProjectType.Vetrina,
-            Notes = NotesBox.Text
+            Status = StatusCombo.SelectedItem is ProjectStatus status ? status : ProjectStatus.Draft,
+            Notes = NotesBox.Text,
+            Discount = _discount,
+            PaymentMode = PaymentModes[Math.Max(0, PaymentCombo.SelectedIndex)],
+            // Not editable here: keep what is already stored.
+            BudgetIndicative = _existing?.BudgetIndicative,
+            TranscriptPath = _existing?.TranscriptPath,
+            AudioPath = _existing?.AudioPath
         };
 
         foreach (var item in _allFeatureItems.Where(item => item.IsSelected))
         {
+            var saved = _existing?.ProjectFeatures.FirstOrDefault(pf => pf.FeatureId == item.Feature.Id);
             project.ProjectFeatures.Add(new ProjectFeature
             {
+                CustomDays = saved?.CustomDays,
+                CustomPrice = saved?.CustomPrice,
+                Notes = saved?.Notes,
                 FeatureId = item.Feature.Id,
                 Feature = item.Feature,
                 Priority = Enum.Parse<FeaturePriority>(item.Priority)
             });
         }
+
+        project.Constraints.AddRange(_constraintItems.Select(item => new ProjectConstraint
+        {
+            ProjectId = _projectId,
+            ConstraintKey = item.Key,
+            IsIncluded = item.IsIncluded
+        }));
 
         return project;
     }
@@ -231,7 +467,7 @@ private async Task ApplyExistingProjectAsync()
     private void ScheduleSave()
     {
         SaveStatus.Text = "Salvataggio...";
-        SaveStatus.Foreground = FindBrush("color-warning");
+        SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-warning");
         _saveTimer.Stop();
         _saveTimer.Start();
     }
@@ -245,7 +481,11 @@ private async Task ApplyExistingProjectAsync()
     private async Task SaveAsync()
     {
         if (_isSaving)
+        {
+            // Edits made during a save are picked up by the next one.
+            _saveTimer.Start();
             return;
+        }
 
         _isSaving = true;
 
@@ -263,7 +503,7 @@ private async Task ApplyExistingProjectAsync()
             var (days, cost) = _estimation.Calculate(project, _settings);
             project.EstimatedDays = days;
             project.EstimatedCost = cost;
-            project.FinalCost = cost - project.Discount;
+            project.FinalCost = Math.Max(0m, cost - project.Discount);
 
             await _projectRepo.UpdateAsync(project);
 
@@ -288,12 +528,12 @@ private async Task ApplyExistingProjectAsync()
             }
 
             SaveStatus.Text = $"Salvato {DateTime.Now:HH:mm:ss}";
-            SaveStatus.Foreground = FindBrush("color-success");
+            SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-success");
         }
         catch (Exception ex)
         {
             SaveStatus.Text = "Errore nel salvataggio";
-            SaveStatus.Foreground = FindBrush("color-danger");
+            SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-danger");
             Debug.WriteLine(ex);
         }
         finally
@@ -310,26 +550,34 @@ private async Task ApplyExistingProjectAsync()
             new { Id = projectId })).ToList();
     }
 
-    private async void GenerateBrief_Click(object sender, RoutedEventArgs e)
+    private Project BuildBrief()
     {
-        await SaveAsync();
-
         var project = BuildProject();
         project.Client = _client;
         var (days, cost) = _estimation.Calculate(project, _settings);
         project.EstimatedDays = days;
         project.EstimatedCost = cost;
-        project.FinalCost = cost;
+        project.FinalCost = Math.Max(0m, cost - project.Discount);
         project.Id = _projectId;
+        return project;
+    }
 
-        var path = _pdf.GenerateBrief(project, _settings);
+    private async void GenerateBrief_Click(object sender, RoutedEventArgs e)
+    {
         try
         {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            await WaitForSaveAsync();
+            await SaveAsync();
+            if (_projectId == 0)
+                throw new InvalidOperationException("Consulenza non salvata");
+
+            var brief = await BriefArchive.CreateAsync(_db, _pdf, BuildBrief(), _settings, ThemeManager.CurrentTheme);
+            Process.Start(new ProcessStartInfo(brief.PdfPath!) { UseShellExecute = true });
         }
-        catch
+        catch (Exception ex)
         {
-            // The PDF is still generated even if the shell cannot open it.
+            Log.Error(ex, "Brief non generato o non aperto");
+            MessageBox.Show("Non è stato possibile generare o aprire il brief. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -339,11 +587,11 @@ private async Task ApplyExistingProjectAsync()
         project.Client = _client;
         var (_, cost) = _estimation.Calculate(project, _settings);
 
-        var features = project.ProjectFeatures
-            .Select(pf => $"• {pf.Feature?.Name}")
+        var features = project.PricedFeatures
+            .Select(pf => pf.Feature?.Name ?? string.Empty)
             .ToList();
 
-        var window = new Windows.ClientViewWindow(project.Title, features, UIHelpers.FormatCurrency(cost));
+        var window = new Windows.ClientViewWindow(project.Title, features, UIHelpers.FormatCurrency(Math.Max(0m, cost - project.Discount))) { Owner = Window.GetWindow(this) };
         window.ShowDialog();
     }
 
@@ -354,26 +602,4 @@ private async Task ApplyExistingProjectAsync()
             "Nuova consulenza",
             "Seleziona un cliente per iniziare una nuova consulenza");
     }
-
-    private static string ConstraintLabel(string key) => key switch
-    {
-        "gdpr" => "Protezione dati (GDPR)",
-        "accessibility" => "Accessibilità",
-        "hosting" => "Hosting",
-        "maintenance" => "Manutenzione",
-        "training" => "Formazione",
-        "migration" => "Migrazione dati",
-        "seo" => "SEO",
-        "performance" => "Prestazioni",
-        _ => key
-    };
-
-    private static Brush FindBrush(string key)
-    {
-        if (Application.Current?.TryFindResource(key) is Brush brush)
-            return brush;
-        return Brushes.Gray;
-    }
 }
-
-

@@ -1,4 +1,4 @@
-using ByStemo.Scope.Core.Models;
+﻿using ByStemo.Scope.Core.Models;
 using ByStemo.Scope.Data;
 using ByStemo.Scope.Data.Repositories;
 using Dapper;
@@ -12,7 +12,54 @@ public class FeatureSeeder
 
     public FeatureSeeder(DatabaseInitializer db) => _db = db;
 
+    private const string CatalogVersionKey = "CatalogVersion";
+
     public async Task SeedAsync()
+    {
+        await SeedBaseAsync();
+        await AddExtrasAsync();
+    }
+
+    // Runs once per catalogue version, so entries the user removes do not come back.
+    private async Task AddExtrasAsync()
+    {
+        using var conn = _db.CreateConnection();
+        var stored = await conn.QueryFirstOrDefaultAsync<string>(
+            "SELECT Value FROM Settings WHERE Key = @Key", new { Key = CatalogVersionKey });
+        var current = int.TryParse(stored, out var version) ? version : 0;
+        if (current >= CatalogExtras.Version) return;
+
+        var existing = (await conn.QueryAsync<Feature>("SELECT * FROM Features WHERE ProjectId IS NULL")).ToList();
+
+        using var transaction = conn.BeginTransaction();
+        foreach (var (added, feature) in CatalogExtras.All())
+        {
+            // Skip what the user already created under the same name.
+            if (added <= current || existing.Any(f =>
+                    string.Equals(f.Name.Trim(), feature.Name, StringComparison.OrdinalIgnoreCase)
+                    && (f.ProjectType == null || f.ProjectType == feature.ProjectType)))
+                continue;
+
+            await conn.ExecuteAsync(
+                @"INSERT INTO Features (Name, Description, Category, ProjectType, EstimatedDays, IsMandatory, SortOrder, IsActive, IsCustom)
+                  VALUES (@Name, @Description, @Category, @ProjectType, @EstimatedDays, 0, @SortOrder, 1, 1)",
+                new
+                {
+                    feature.Name, feature.Description,
+                    Category = feature.Category.ToString(),
+                    ProjectType = feature.ProjectType?.ToString(),
+                    feature.EstimatedDays, feature.SortOrder
+                }, transaction);
+        }
+
+        await conn.ExecuteAsync(
+            @"INSERT INTO Settings (Key, Value, UpdatedAt) VALUES (@Key, @Value, datetime('now'))
+              ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value, UpdatedAt = excluded.UpdatedAt",
+            new { Key = CatalogVersionKey, Value = CatalogExtras.Version.ToString() }, transaction);
+        transaction.Commit();
+    }
+
+    private async Task SeedBaseAsync()
     {
         using var conn = _db.CreateConnection();
         var count = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Features");

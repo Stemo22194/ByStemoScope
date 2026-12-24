@@ -1,259 +1,185 @@
 ﻿<Page x:Class="ByStemo.Scope.UI.Pages.DashboardPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="clr-namespace:ByStemo.Scope.UI"
       xmlns:controls="clr-namespace:ByStemo.Scope.UI.Controls"
-      Background="Transparent">
+      Style="{StaticResource AppPage}">
+    <Page.Resources>
+        <Style x:Key="MetricButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Hover" Background="{DynamicResource color-nav-hover}" CornerRadius="12" Margin="-10,-6" Opacity="0"/>
+                            <ContentPresenter/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions><BeginStoryboard Storyboard="{StaticResource HoverIn}"/></Trigger.EnterActions>
+                                <Trigger.ExitActions><BeginStoryboard Storyboard="{StaticResource HoverOut}"/></Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Greeting -->
-        <Grid Grid.Row="0" Margin="0,0,0,20">
+        <Grid Height="204" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="1.55*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="Buongiorno" Style="{StaticResource PageTitle}"/>
-                <TextBlock x:Name="DateText"
-                           Style="{StaticResource MutedText}"
-                           Margin="0,4,0,0"/>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Style="{StaticResource SecondaryButton}"
-                        Content="Clienti"
-                        Padding="14,9"
-                        Margin="0,0,10,0"
-                        Click="GoClients_Click"/>
-                <Button Style="{StaticResource PrimaryButton}"
-                        Content="Nuova consulenza"
-                        Padding="14,9"
-                        Click="NewConsultation_Click"/>
-            </StackPanel>
+
+            <ContentControl Style="{StaticResource Hero}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                        <Button Style="{StaticResource MetricButton}" ToolTip="Mostra i progetti attivi" Click="KpiActive_Click">
+                            <controls:KpiCard x:Name="KpiActive" Label="Progetti attivi" Value="0" Note=" "/>
+                        </Button>
+                        <Border Width="1" Margin="24,2" Background="{StaticResource color-inverse-line}"/>
+                        <Button Style="{StaticResource MetricButton}" ToolTip="Apri la rubrica" Click="GoClients_Click">
+                            <controls:KpiCard x:Name="KpiClients" Label="Clienti" Value="0" Note=" "/>
+                        </Button>
+                        <Border Width="1" Margin="24,2" Background="{StaticResource color-inverse-line}"/>
+                        <controls:KpiCard x:Name="KpiFeatures" Label="Funzionalità" Value="0" Note=" "/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Valore stimato dei progetti attivi" FontSize="13" Foreground="{StaticResource color-inverse-muted}"/>
+                        <TextBlock x:Name="ValueText" Style="{StaticResource FigureText}" Text="€0,00" Margin="-1,0,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </ContentControl>
+
+            <ContentControl Grid.Column="2" Style="{StaticResource Bezel}" Padding="20,16,20,12">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock x:Name="TotalProjectsText" DockPanel.Dock="Right" Style="{StaticResource MutedText}" VerticalAlignment="Bottom"/>
+                        <TextBlock Text="Per stato" Style="{StaticResource CardTitle}"/>
+                    </DockPanel>
+                    <Grid DockPanel.Dock="Top" Height="10" Margin="0,12,0,12">
+                        <Border x:Name="StatusBarEmpty" Background="{DynamicResource color-surface-muted}" CornerRadius="5"/>
+                        <Grid x:Name="StatusStrip" ui:Ui.RoundClip="5"/>
+                    </Grid>
+                    <ItemsControl x:Name="StatusList" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                    <Border Width="8" Height="8" CornerRadius="4" Margin="0,0,8,0" ui:Ui.BackgroundKey="{Binding ColorKey}"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource NumericText}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </ContentControl>
         </Grid>
 
-        <!-- KPIs -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,20">
-            <controls:KpiCard x:Name="KpiActive" Label="PROJETTI ATTIVI" Value="0" Note="Caricamento..." MouseLeftButtonUp="KpiActive_Click" Cursor="Hand"/>
-            <controls:KpiCard x:Name="KpiValue" Label="VALORE STIMATO" Value="€0,00" Note="Progetti attivi" MouseLeftButtonUp="KpiValue_Click" Cursor="Hand"/>
-            <controls:KpiCard x:Name="KpiClients" Label="CLIENTI" Value="0" Note="Rubrica" MouseLeftButtonUp="KpiClients_Click" Cursor="Hand"/>
-            <controls:KpiCard x:Name="KpiFeatures" Label="FUNZIONALITÀ" Value="0" Note="Disponibili" MouseLeftButtonUp="KpiFeatures_Click" Cursor="Hand"/>
-        </UniformGrid>
+        <ContentControl Grid.Row="1" Style="{StaticResource Bezel}" Padding="12,14,12,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
 
-        <!-- Content -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="360"/>
-            </Grid.ColumnDefinitions>
+                <DockPanel Margin="10,0,8,10">
+                    <Button DockPanel.Dock="Right" ui:Ui.Icon="{StaticResource icon-download}" Content="Esporta" Margin="10,0,0,0"
+                            ToolTip="Salva i progetti elencati in un file per Excel" Click="Export_Click"/>
+                    <ComboBox x:Name="StatusFilterCombo" DockPanel.Dock="Right" Width="172" Margin="10,0,0,0"
+                              AutomationProperties.Name="Filtra per stato" SelectionChanged="StatusFilter_SelectionChanged">
+                        <ComboBoxItem Content="Tutti gli stati" Tag="all" IsSelected="True"/>
+                        <ComboBoxItem Content="Solo attivi" Tag="active"/>
+                        <ComboBoxItem Content="Bozza" Tag="Draft"/>
+                        <ComboBoxItem Content="Proposta" Tag="Proposed"/>
+                        <ComboBoxItem Content="Accettata" Tag="Accepted"/>
+                        <ComboBoxItem Content="In corso" Tag="InProgress"/>
+                        <ComboBoxItem Content="Completata" Tag="Completed"/>
+                        <ComboBoxItem Content="Rifiutata" Tag="Rejected"/>
+                    </ComboBox>
+                    <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="230" ui:Ui.Icon="{StaticResource icon-search}"
+                             ui:Ui.Placeholder="Cerca per titolo o cliente" AutomationProperties.Name="Cerca progetti" TextChanged="SearchBox_TextChanged"/>
+                    <TextBlock Text="Progetti recenti" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                </DockPanel>
 
-            <Border Style="{StaticResource Card}" Grid.Column="0" Margin="0,0,20,0" Padding="0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Padding="20,18">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Progetti recenti" Style="{StaticResource CardTitle}"/>
-                        </Grid>
-                    </Border>
-
-                    <!-- Filters -->
-                    <Border Padding="20,0,20,12" Grid.Row="1">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="180"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource InputShell}" Margin="0,0,12,0">
-                                <TextBox x:Name="SearchBox"
-                                         TextChanged="SearchBox_TextChanged"
-                                         ToolTip="Cerca per titolo o cliente"
-                                         VerticalContentAlignment="Center"/>
-                            </Border>
-                            <ComboBox Grid.Column="1"
-                                      x:Name="StatusFilterCombo"
-                                      SelectionChanged="StatusFilter_SelectionChanged">
-                                <ComboBoxItem Content="Tutti gli stati" IsSelected="True"/>
-                                <ComboBoxItem Content="Draft"/>
-                                <ComboBoxItem Content="Proposed"/>
-                                <ComboBoxItem Content="Accepted"/>
-                                <ComboBoxItem Content="InProgress"/>
-                                <ComboBoxItem Content="Completed"/>
-                                <ComboBoxItem Content="Rejected"/>
-                            </ComboBox>
-                        </Grid>
-                    </Border>
-
-                    <Grid Grid.Row="2">
-                        <DataGrid x:Name="ProjectsGrid"
-                                  AutoGenerateColumns="False"
-                                  CanUserSortColumns="True"
-                                  SelectionMode="Single"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  RowHeight="52">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="Progetto" Width="2.2*">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="40"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Border Grid.Column="0"
-                                                        Width="34" Height="34"
-                                                        CornerRadius="{DynamicResource radius-md}"
-                                                        Background="{Binding AvatarBrush}">
-                                                    <TextBlock Text="{Binding Initials}"
-                                                               Foreground="{Binding AvatarForeground}"
-                                                               FontSize="12"
-                                                               FontWeight="Bold"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                </Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                    <TextBlock Text="{Binding Title}"
-                                                               FontWeight="SemiBold"
-                                                               TextWrapping="NoWrap"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding ClientName}"
-                                                               Style="{StaticResource MutedText}"
-                                                               Margin="0,1,0,0"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <DataGridTextColumn Header="Tipo" Binding="{Binding TypeLabel}" Width="110"/>
-
-                                <DataGridTemplateColumn Header="Stato" Width="110">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding StatusBrush}"
-                                                    CornerRadius="{DynamicResource radius-full}"
-                                                    Padding="9,4"
-                                                    HorizontalAlignment="Left">
-                                                <TextBlock Text="{Binding StatusLabel}"
-                                                           Foreground="{Binding StatusForeground}"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"/>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <DataGridTextColumn Header="Stima" Binding="{Binding EstimatedCostText}" Width="100"/>
-
-                                <DataGridTextColumn Header="Creato" Binding="{Binding CreatedText}" Width="90"/>
-
-                                <DataGridTextColumn Header="Aggiornato" Binding="{Binding UpdatedText}" Width="90"/>
-
-                                <DataGridTemplateColumn Header="Azioni" Width="120">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button Style="{StaticResource IconButton}"
-                                                        Content="👁"
-                                                        ToolTip="Visualizza dettagli"
-                                                        Click="ViewDetails_Click"
-                                                        Tag="{Binding Project.Id}"
-                                                        Margin="0,0,4,0"/>
-                                                <Button Style="{StaticResource IconButton}"
-                                                        Content="✎"
-                                                        ToolTip="Modifica"
-                                                        Click="EditProject_Click"
-                                                        Tag="{Binding Project.Id}"
-                                                        Margin="0,0,4,0"/>
-                                                <Button Style="{StaticResource IconButton}"
-                                                        Content="✕"
-                                                        ToolTip="Elimina"
-                                                        Click="DeleteProject_Click"
-                                                        Tag="{Binding Project.Id}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <Border x:Name="EmptyState" Background="Transparent" Visibility="Collapsed">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource color-accent-soft}">
-                                    <Viewbox Width="28" Height="28">
-                                        <Canvas Width="140" Height="125">
-                                            <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-primary}"/>
-                                            <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-accent}"/>
-                                        </Canvas>
-                                    </Viewbox>
-                                </Border>
-                                <TextBlock Text="Nessuna consulenza ancora"
-                                           Style="{StaticResource CardTitle}"
-                                           HorizontalAlignment="Center"
-                                           Margin="0,16,0,4"/>
-                                <TextBlock Text="Crea la prima consulenza per stimare costi e tempi."
-                                           Style="{StaticResource MutedText}"
-                                           TextAlignment="Center"
-                                           TextWrapping="Wrap"
-                                           MaxWidth="320"/>
-                                <Button Style="{StaticResource PrimaryButton}"
-                                        Content="Nuova consulenza"
-                                        Margin="0,18,0,0"
-                                        Click="NewConsultation_Click"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                </Grid>
-            </Border>
-
-            <!-- Side panel -->
-            <StackPanel Grid.Column="1">
-                <Border Style="{StaticResource Card}" Margin="0,0,0,20">
-                    <StackPanel>
-                        <TextBlock Text="Per stato" Style="{StaticResource CardTitle}"/>
-                        <TextBlock Text="Distribuzione dei progetti" Style="{StaticResource MutedText}" Margin="0,2,0,14"/>
-                        <ItemsControl x:Name="StatusList">
-                            <ItemsControl.ItemTemplate>
+                <DataGrid x:Name="ProjectsGrid" Grid.Row="1" SizeChanged="ProjectsGrid_SizeChanged">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Progetto" Width="*" SortMemberPath="Title">
+                            <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="0,0,0,12">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding CountLabel}"
-                                                       Style="{StaticResource NumericText}"
-                                                       Margin="12,0,0,0"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <ProgressBar Height="6"
-                                                     Margin="0,6,0,0"
-                                                     Value="{Binding Count}"
-                                                     Maximum="{Binding Maximum}"
-                                                     Background="{DynamicResource color-surface-muted}"
-                                                     Foreground="{Binding Brush}"
-                                                     BorderThickness="0"/>
+                                    <DockPanel>
+                                        <Border Style="{StaticResource Avatar}" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Initials}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                            <TextBlock Text="{Binding ClientName}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn x:Name="TypeColumn" Header="Tipo" Binding="{Binding TypeLabel}" Width="122" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTemplateColumn Header="Stato" Width="130" SortMemberPath="StatusLabel">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource StatusPill}" ui:Ui.BackgroundKey="{Binding StatusSoftKey}" Click="Status_Click"
+                                            ToolTip="Cambia stato" AutomationProperties.Name="{Binding StatusLabel, StringFormat=Stato: {0}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="6" Height="6" CornerRadius="3" Margin="0,0,6,0" ui:Ui.BackgroundKey="{Binding StatusDotKey}"/>
+                                            <TextBlock Text="{Binding StatusLabel}" FontSize="12" FontWeight="Medium"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Stima" Binding="{Binding EstimatedCostText}" SortMemberPath="EstimatedCost" Width="112"
+                                            HeaderStyle="{StaticResource HeaderRight}" ElementStyle="{StaticResource CellMoney}"/>
+                        <DataGridTextColumn x:Name="CreatedColumn" Header="Creato" Binding="{Binding CreatedText}" SortMemberPath="Project.CreatedAt" Width="98" ElementStyle="{StaticResource CellNumber}"/>
+                        <DataGridTextColumn Header="Aggiornato" Binding="{Binding UpdatedText}" SortMemberPath="Project.UpdatedAt" Width="100" ElementStyle="{StaticResource CellNumber}"/>
+                        <DataGridTemplateColumn Width="152" CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-eye}" ToolTip="Visualizza dettagli" AutomationProperties.Name="Visualizza dettagli" Click="ViewDetails_Click" Tag="{Binding Project.Id}"/>
+                                        <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-edit}" ToolTip="Modifica" AutomationProperties.Name="Modifica" Click="EditProject_Click" Tag="{Binding Project.Id}"/>
+                                        <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-copy}" ToolTip="Duplica" AutomationProperties.Name="Duplica" Click="Duplicate_Click"/>
+                                        <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-trash}" ToolTip="Elimina" AutomationProperties.Name="Elimina" Click="DeleteProject_Click" Tag="{Binding Project.Id}"/>
                                     </StackPanel>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock x:Name="NoResults" Grid.Row="1" Visibility="Collapsed" Text="Nessun progetto corrisponde ai filtri."
+                           Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <Border x:Name="EmptyState" Grid.Row="1" Background="{DynamicResource color-surface}" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Viewbox Width="64" Height="58">
+                            <Canvas Width="140" Height="125">
+                                <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-accent}"/>
+                                <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-primary}"/>
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="Nessuna consulenza ancora" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                        <TextBlock Text="Crea la prima consulenza per stimare costi e tempi." Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
+                        <Button Style="{StaticResource PrimaryButton}" ui:Ui.Icon="{StaticResource icon-arrow}" Content="Crea consulenza"
+                                HorizontalAlignment="Center" Margin="0,16,0,0" Click="NewConsultation_Click"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </Grid>
+            </Grid>
+        </ContentControl>
     </Grid>
 </Page>

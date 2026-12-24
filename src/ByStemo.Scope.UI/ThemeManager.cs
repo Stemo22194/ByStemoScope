@@ -11,6 +11,8 @@ public static class ThemeManager
 
     public static string CurrentTheme { get; private set; } = "core";
 
+    public static event Action? ThemeChanged;
+
     public static string[] ThemesList => Themes;
 
     public static void Initialize()
@@ -45,6 +47,7 @@ public static class ThemeManager
         if (persist)
             SaveTheme(theme);
 
+        ThemeChanged?.Invoke();
         return true;
     }
 
@@ -52,9 +55,7 @@ public static class ThemeManager
     {
         try
         {
-            var path = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "ByStemo", "Scope", "theme.txt");
+            var path = Path.Combine(AppPaths.DataFolder, "theme.txt");
             return File.Exists(path) ? File.ReadAllText(path).Trim() : "core";
         }
         catch
@@ -67,9 +68,7 @@ public static class ThemeManager
     {
         try
         {
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "ByStemo", "Scope");
+            var dir = AppPaths.DataFolder;
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "theme.txt"), theme);
         }

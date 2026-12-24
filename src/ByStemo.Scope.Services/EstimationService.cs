@@ -1,4 +1,4 @@
-using ByStemo.Scope.Core.Interfaces;
+﻿using ByStemo.Scope.Core.Interfaces;
 using ByStemo.Scope.Core.Models;
 
 namespace ByStemo.Scope.Services;
@@ -10,7 +10,7 @@ public class EstimationService : IEstimationService
         double totalDays = 0;
         decimal totalCost = 0;
 
-        foreach (var pf in project.ProjectFeatures)
+        foreach (var pf in project.PricedFeatures)
         {
             if (pf.Feature == null) continue;
             var days = pf.EffectiveDays;
@@ -31,8 +31,11 @@ public class EstimationService : IEstimationService
         totalDays *= multiplier;
         totalCost *= (decimal)multiplier;
 
-        // Add fixed costs
-        totalCost += settings.HostingCostAnnual + settings.DomainCost + settings.SslCost + settings.MaintenanceCostYear1;
+        // Fixed costs count only when the service is part of the agreement.
+        if (project.Includes("hosting"))
+            totalCost += settings.HostingCostAnnual + settings.DomainCost + settings.SslCost;
+        if (project.Includes("maintenance"))
+            totalCost += settings.MaintenanceCostYear1;
 
         return ((int)Math.Ceiling(totalDays), totalCost);
     }

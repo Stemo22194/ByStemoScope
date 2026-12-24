@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,29 +15,30 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        ThemeManager.Initialize();
         InitializeComponent();
         AppServices.Navigation.Navigated += OnNavigated;
+        ThemeManager.ThemeChanged += UpdateSwatches;
+        UpdateSwatches();
         Navigate(new DashboardPage(), "Dashboard", "Panoramica delle tue consulenze");
     }
 
     private void OnNavigated(Page page, string title, string? subtitle)
     {
         HeaderTitle.Text = title;
-        HeaderSubtitle.Text = subtitle ?? string.Empty;
+        HeaderSubtitle.Text = page is DashboardPage ? TodayText() : subtitle ?? string.Empty;
         ContentHost.Content = page;
 
-        if (page is FrameworkElement element)
+        // Follows the Windows "animation effects" accessibility setting.
+        if (SystemParameters.ClientAreaAnimation)
         {
-            element.Opacity = 0;
-            var transform = new TranslateTransform(0, 8);
-            element.RenderTransform = transform;
+            var transform = new TranslateTransform(0, 14);
+            page.RenderTransform = transform;
 
-            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            element.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
+            page.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
             transform.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
+                new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(520)) { EasingFunction = ease });
         }
 
         Button? nav = title switch
@@ -44,10 +46,29 @@ public partial class MainWindow : Window
             "Dashboard" => NavDashboard,
             "Nuova consulenza" => NavNewConsultation,
             "Clienti" => NavClients,
+            "Catalogo" => NavCatalog,
             "Impostazioni" => NavSettings,
             _ => null
         };
         SetActiveNav(nav);
+        NewConsultationButton.Visibility = nav == NavNewConsultation ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static string TodayText()
+    {
+        var text = DateTime.Now.ToString("dddd d MMMM yyyy", CultureInfo.GetCultureInfo("it-IT"));
+        return char.ToUpper(text[0]) + text[1..];
+    }
+
+    private void UpdateSwatches()
+    {
+        foreach (var swatch in new[] { SwatchCore, SwatchDynamic, SwatchSignature })
+        {
+            var selected = (string)swatch.Tag == ThemeManager.CurrentTheme;
+            swatch.BorderBrush = selected ? Brushes.White : Brushes.Transparent;
+            if (selected)
+                ThemeLabel.Text = $"Tema {char.ToUpper(ThemeManager.CurrentTheme[0])}{ThemeManager.CurrentTheme[1..]}";
+        }
     }
 
     private void SetActiveNav(Button? nav)
@@ -77,6 +98,9 @@ public partial class MainWindow : Window
             case "clients":
                 Navigate(new ClientsPage(), "Clienti", "Rubrica e schede dei clienti");
                 break;
+            case "catalog":
+                Navigate(new CatalogPage(), "Catalogo", "Funzionalità proposte nelle consulenze");
+                break;
             case "settings":
                 Navigate(new SettingsPage(), "Impostazioni", "Profilo, tariffe e preferenze");
                 break;
@@ -96,6 +120,9 @@ public partial class MainWindow : Window
 
     private void Navigate(Page page, string title, string? subtitle = null)
         => AppServices.Navigation.Navigate(page, title, subtitle);
+
+    private TextBox? SearchField()
+        => ContentHost.Content is Page page ? (page.FindName("SearchBox") ?? page.FindName("FeatureSearch")) as TextBox : null;
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -123,6 +150,15 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     return;
                 case Key.D4:
+                    Navigate(new CatalogPage(), "Catalogo", "Funzionalità proposte nelle consulenze");
+                    e.Handled = true;
+                    return;
+                case Key.F when SearchField() is { } search:
+                    search.Focus();
+                    search.SelectAll();
+                    e.Handled = true;
+                    return;
+                case Key.D5:
                     Navigate(new SettingsPage(), "Impostazioni", "Profilo, tariffe e preferenze");
                     e.Handled = true;
                     return;
@@ -132,7 +168,3 @@ public partial class MainWindow : Window
         base.OnPreviewKeyDown(e);
     }
 }
-
-
-
-

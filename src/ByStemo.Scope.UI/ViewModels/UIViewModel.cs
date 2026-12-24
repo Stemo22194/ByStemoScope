@@ -1,37 +1,29 @@
 ﻿using System;
+using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Media;
 using ByStemo.Scope.Core.Models;
 
 namespace ByStemo.Scope.UI.ViewModels;
 
 public class DashboardProject
 {
-    private static readonly Brush[] AvatarPalette =
-    {
-        FindBrush("color-accent"), FindBrush("color-success"), FindBrush("color-warning"),
-        FindBrush("color-info"), FindBrush("color-primary"), FindBrush("color-danger")
-    };
-
     public DashboardProject(Project project)
     {
         Project = project;
-        StatusBrush = FindBrush(SoftForStatus(project.Status));
-        StatusForeground = FindBrush(StrongForStatus(project.Status));
-        AvatarBrush = AvatarPalette[Math.Abs(StringComparer.OrdinalIgnoreCase.GetHashCode(ClientName)) % AvatarPalette.Length];
-        AvatarForeground = Brushes.White;
     }
 
     public Project Project { get; }
 
     public string Title => Project.Title;
     public string ClientName => Project.Client?.CompanyName ?? "Cliente non disponibile";
-    public string TypeLabel => Project.ProjectType.ToString();
-    public string StatusLabel => Project.Status.ToString();
-    public Brush StatusBrush { get; }
-    public Brush StatusForeground { get; }
-    public decimal EstimatedCost => Project.EstimatedCost ?? 0m;
+    public string TypeLabel => LabelConverter.For(Project.ProjectType);
+    public string StatusLabel => LabelConverter.For(Project.Status);
+    public string StatusSoftKey => LabelConverter.SoftKey(Project.Status);
+    public string StatusDotKey => LabelConverter.DotKey(Project.Status);
+    /// <summary>What the client pays: discount already taken off.</summary>
+    public decimal EstimatedCost => Project.FinalCost ?? Project.EstimatedCost ?? 0m;
     public string EstimatedCostText => UIHelpers.FormatCurrency(EstimatedCost);
     public string CreatedText => Project.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy");
     public string UpdatedText => Project.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy");
@@ -46,53 +38,13 @@ public class DashboardProject
             return $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant();
         }
     }
-
-    public Brush AvatarBrush { get; }
-    public Brush AvatarForeground { get; }
-
-    private static string SoftForStatus(ProjectStatus status) => status switch
-    {
-        ProjectStatus.Draft => "color-info-soft",
-        ProjectStatus.Proposed => "color-warning-soft",
-        ProjectStatus.Accepted => "color-success-soft",
-        ProjectStatus.InProgress => "color-accent-soft",
-        ProjectStatus.Completed => "color-success-soft",
-        ProjectStatus.Rejected => "color-danger-soft",
-        _ => "color-surface-muted"
-    };
-
-    private static string StrongForStatus(ProjectStatus status) => status switch
-    {
-        ProjectStatus.Draft => "color-info",
-        ProjectStatus.Proposed => "color-warning",
-        ProjectStatus.Accepted => "color-success",
-        ProjectStatus.InProgress => "color-primary",
-        ProjectStatus.Completed => "color-success",
-        ProjectStatus.Rejected => "color-danger",
-        _ => "color-text-muted"
-    };
-
-    private static Brush FindBrush(string key)
-    {
-        if (Application.Current?.TryFindResource(key) is Brush brush)
-            return brush;
-        return Brushes.Gray;
-    }
 }
 
 public class ClientItem
 {
-    private static readonly Brush[] AvatarPalette =
-    {
-        FindBrush("color-accent"), FindBrush("color-success"), FindBrush("color-warning"),
-        FindBrush("color-info"), FindBrush("color-primary"), FindBrush("color-danger")
-    };
-
     public ClientItem(Client client)
     {
         Client = client;
-        AvatarBrush = AvatarPalette[Math.Abs(StringComparer.OrdinalIgnoreCase.GetHashCode(client.CompanyName)) % AvatarPalette.Length];
-        AvatarForeground = Brushes.White;
     }
 
     public Client Client { get; }
@@ -116,16 +68,6 @@ public class ClientItem
             return $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant();
         }
     }
-
-    public Brush AvatarBrush { get; }
-    public Brush AvatarForeground { get; }
-
-    private static Brush FindBrush(string key)
-    {
-        if (Application.Current?.TryFindResource(key) is Brush brush)
-            return brush;
-        return Brushes.Gray;
-    }
 }
 
 public class FeatureItem
@@ -143,23 +85,45 @@ public class FeatureItem
     public string Category => Feature.Category.ToString();
     public string Priority { get; set; }
 
-    public Brush PriorityBrush => UIHelpers.FindBrush(Priority switch
-    {
-        "Must" => "color-danger-soft",
-        "Should" => "color-warning-soft",
-        "Could" => "color-info-soft",
-        _ => "color-surface-muted"
-    });
-
-    public Brush PriorityForeground => UIHelpers.FindBrush(Priority switch
-    {
-        "Must" => "color-danger",
-        "Should" => "color-warning",
-        "Could" => "color-info",
-        _ => "color-text-muted"
-    });
-
     public bool IsMandatory => Feature.IsMandatory;
+
+    /// <summary>Only features added by the user can be edited or removed.</summary>
+    public bool IsCustom => Feature.IsCustom;
+
+    /// <summary>Type of the open project, used to flag features borrowed from another type.</summary>
+    public ProjectType CurrentType { get; set; }
+
+    public bool IsSuggested => IsSelected || Feature.ProjectId != null
+        || Feature.ProjectType == null || Feature.ProjectType == CurrentType;
+
+    public string OriginLabel => Feature switch
+    {
+        { ProjectId: not null } => "Solo questo progetto",
+        { IsActive: false } => "Non più a catalogo",
+        { ProjectType: { } type } when type != CurrentType => LabelConverter.For(type),
+        { IsCustom: true } => "Personalizzata",
+        _ => string.Empty
+    };
+}
+
+public class CatalogItem
+{
+    public CatalogItem(Feature feature) => Feature = feature;
+
+    public Feature Feature { get; }
+    public string Name => Feature.Name;
+    public string? Description => Feature.Description;
+    public string TypeLabel => Feature.ProjectType is { } type ? Labels.For(type) : "Tutti";
+    public string CategoryLabel => Labels.For(Feature.Category);
+    public string DaysText => Feature.EstimatedDays.ToString("0.##");
+    public Visibility RemoveVisibility => Feature.IsActive ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RestoreVisibility => Feature.IsActive ? Visibility.Collapsed : Visibility.Visible;
+}
+
+public record BriefItem(Quote Quote)
+{
+    public string Title => $"Versione {Quote.Version}";
+    public string Detail => $"{Quote.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {UIHelpers.FormatCurrency(Quote.FinalCost ?? 0m)}";
 }
 
 public class ConstraintItem
@@ -177,33 +141,33 @@ public class ConstraintItem
 
 public class StatusSummary
 {
-    public StatusSummary(string label, int count, Brush brush, Brush foreground)
+    public StatusSummary(ProjectStatus status, int count)
     {
-        Label = label;
+        Label = LabelConverter.For(status);
+        ColorKey = LabelConverter.DotKey(status);
         Count = count;
-        Brush = brush;
-        Foreground = foreground;
-        Maximum = 1;
     }
 
     public string Label { get; }
-    public int Count { get; set; }
-    public string CountLabel => $"{Count} {(Count == 1 ? "progetto" : "progetti")}";
-    public Brush Brush { get; }
-    public Brush Foreground { get; }
-    public double Maximum { get; set; }
+    public string ColorKey { get; }
+    public int Count { get; }
 }
 
 public static class UIHelpers
 {
-    public static Brush FindBrush(string key)
-    {
-        if (Application.Current?.TryFindResource(key) is Brush brush)
-            return brush;
-        return Brushes.Gray;
-    }
-
     public static string FormatCurrency(decimal value) => $"€{value:N2}";
+
+    /// <summary>Reads an amount typed as 1.250,50, 1250.50 or €1250. Empty means zero.</summary>
+    public static bool TryParseAmount(string text, out decimal value)
+    {
+        value = 0m;
+        text = text.Replace("€", string.Empty).Replace(" ", string.Empty);
+        if (text.Length == 0) return true;
+
+        if (text.Contains(','))
+            text = text.Replace(".", string.Empty).Replace(',', '.');
+        else if (Regex.IsMatch(text, @"^\d{1,3}(\.\d{3})+$"))
+            text = text.Replace(".", string.Empty);
+        return decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
+    }
 }
-
-

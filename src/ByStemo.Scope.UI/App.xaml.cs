@@ -36,13 +36,13 @@ public partial class App : Application
             ThemeManager.Initialize();
 
             Log.Logger = new LoggerConfiguration()
-                .WriteTo.File(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope", "logs", "app-.log"),
+                .WriteTo.File(Path.Combine(AppPaths.DataFolder, "logs", "app-.log"),
                     rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7)
                 .CreateLogger();
 
             var services = new ServiceCollection();
 
-            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope");
+            var appData = AppPaths.DataFolder;
             Directory.CreateDirectory(appData);
             var dbPath = Path.Combine(appData, "data.db");
 
@@ -61,11 +61,7 @@ public partial class App : Application
             services.AddSingleton<ISentimentService, SentimentService>();
             services.AddSingleton<PdfService>();
 
-            services.AddSingleton<AppSettings>(sp =>
-            {
-                var settings = new AppSettings { DatabasePath = dbPath };
-                return settings;
-            });
+            services.AddSingleton(_ => SettingsStore.Load(dbInit, dbPath));
 
             Services = services.BuildServiceProvider();
         }
@@ -78,6 +74,10 @@ public partial class App : Application
 
         MainWindow = new MainWindow();
         MainWindow.Show();
+
+        var database = Services.GetRequiredService<DatabaseInitializer>();
+        var settings = Services.GetRequiredService<AppSettings>();
+        _ = Task.Run(() => BackupService.RunIfDue(database, settings));
     }
 
     protected override void OnExit(ExitEventArgs e)

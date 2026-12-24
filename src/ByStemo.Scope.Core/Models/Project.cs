@@ -1,4 +1,4 @@
-namespace ByStemo.Scope.Core.Models;
+﻿namespace ByStemo.Scope.Core.Models;
 
 public class Project
 {
@@ -22,6 +22,11 @@ public class Project
     public Client? Client { get; set; }
     public List<ProjectFeature> ProjectFeatures { get; set; } = new();
     public List<ProjectConstraint> Constraints { get; set; } = new();
+    /// <summary>Features that are part of the price: "Won't" ones are listed but left for later.</summary>
+    public IEnumerable<ProjectFeature> PricedFeatures => ProjectFeatures.Where(pf => pf.Priority != FeaturePriority.Wont);
+
+    public bool Includes(string constraintKey) => Constraints.Any(c => c.ConstraintKey == constraintKey && c.IsIncluded);
+
     public List<Scenario> Scenarios { get; set; } = new();
     public List<Quote> Quotes { get; set; } = new();
 }

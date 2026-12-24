@@ -1,4 +1,4 @@
-namespace ByStemo.Scope.Core.Models;
+﻿namespace ByStemo.Scope.Core.Models;
 
 public class Feature
 {
@@ -12,4 +12,10 @@ public class Feature
     public bool IsMandatory { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Set when the feature belongs to a single project; null means global catalogue.</summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>Added by the user rather than shipped with the app.</summary>
+    public bool IsCustom { get; set; }
 }

@@ -1,85 +1,48 @@
 ﻿<Window x:Class="ByStemo.Scope.UI.Windows.ClientViewWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="clr-namespace:ByStemo.Scope.UI"
         Title="Vista cliente - ByStemo Scope"
-        Width="780" Height="660"
+        Icon="../Resources/AppIcon.ico"
+        Width="800" Height="660" MinWidth="560" MinHeight="440"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource color-background}">
-    <Grid>
+        Style="{StaticResource AppWindow}">
+    <Grid Margin="20,10,20,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Padding="24,20,24,14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="RIEPILOGO PER IL CLIENTE" Style="{StaticResource EyebrowText}"/>
-                    <TextBlock x:Name="ProjectTitleText"
-                               Text="Progetto"
-                               Style="{StaticResource PageTitle}"
-                               Margin="0,4,0,0"
-                               TextWrapping="Wrap"/>
+        <ContentControl Style="{StaticResource Hero}" Padding="28,26" Margin="0,0,0,14">
+            <StackPanel Margin="0,0,150,0">
+                <TextBlock x:Name="ProjectTitleText" Style="{StaticResource FigureText}" FontSize="26" TextWrapping="Wrap"/>
+                <TextBlock Text="Riepilogo del progetto" FontSize="13" Margin="0,4,0,18" Foreground="{StaticResource color-inverse-muted}"/>
+                <TextBlock x:Name="TotalText" Style="{StaticResource FigureText}"/>
+                <TextBlock Text="Totale stimato" FontSize="13" Foreground="{StaticResource color-inverse-muted}"/>
+            </StackPanel>
+        </ContentControl>
+
+        <ContentControl Grid.Row="1" Style="{StaticResource Bezel}" Padding="0,4">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="24,16,16,16">
+                    <TextBlock Text="Funzionalità concordate" Style="{StaticResource CardTitle}"/>
+                    <ItemsControl x:Name="FeaturesList" Margin="0,10,0,0" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,11">
+                                    <DockPanel>
+                                        <ui:Icon Width="17" Height="17" Margin="0,0,12,0" Data="{StaticResource icon-check}"/>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
-                <Button Grid.Column="1"
-                        Style="{StaticResource IconButton}"
-                        Content="✕"
-                        Click="Close_Click"
-                        ToolTip="Chiudi"/>
-            </Grid>
-        </Border>
+            </ScrollViewer>
+        </ContentControl>
 
-        <ScrollViewer Grid.Row="1" Padding="24,0,24,12" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Funzionalità concordate" Style="{StaticResource CardTitle}"/>
-                        <ItemsControl x:Name="FeaturesList" Margin="0,14,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}"
-                                               TextWrapping="Wrap"
-                                               Margin="0,4"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Border Height="1" Background="{DynamicResource color-border}" Margin="0,16,0,16"/>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Totale stimato" Style="{StaticResource EyebrowText}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TotalText"
-                                       FontFamily="{StaticResource font-display}"
-                                       FontSize="28"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource color-primary}"
-                                       Grid.Column="1"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
-
-        <Border Grid.Row="2"
-                Background="{DynamicResource color-surface}"
-                BorderBrush="{DynamicResource color-border}"
-                BorderThickness="1,1,0,0"
-                Padding="24,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource SecondaryButton}"
-                        Content="Chiudi"
-                        Padding="16,9"
-                        Click="Close_Click"/>
-            </StackPanel>
-        </Border>
+        <Button Grid.Row="2" Content="Chiudi" IsCancel="True" HorizontalAlignment="Right" Margin="0,14,0,0" Click="Close_Click"/>
     </Grid>
 </Window>

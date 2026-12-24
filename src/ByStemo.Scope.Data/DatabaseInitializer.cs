@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 
 namespace ByStemo.Scope.Data;
 
@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS Features (
     BasePrice REAL,
     IsMandatory INTEGER DEFAULT 0,
     SortOrder INTEGER DEFAULT 0,
-    IsActive INTEGER DEFAULT 1
+    IsActive INTEGER DEFAULT 1,
+    ProjectId INTEGER REFERENCES Projects(Id) ON DELETE CASCADE,
+    IsCustom INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS ProjectFeatures (
     Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,6 +128,39 @@ CREATE INDEX IF NOT EXISTS idx_sentiment_project ON SentimentLogs(ProjectId);
 
         using var cmd = new SqliteCommand(sql, conn);
         cmd.ExecuteNonQuery();
+
+        AddCustomFeatureColumns(conn);
+    }
+
+    // Databases created before custom features lack these two columns.
+    private static void AddCustomFeatureColumns(SqliteConnection conn)
+    {
+        var columns = new HashSet<string>();
+        using (var info = new SqliteCommand("SELECT name FROM pragma_table_info('Features')", conn))
+        using (var reader = info.ExecuteReader())
+            while (reader.Read())
+                columns.Add(reader.GetString(0));
+
+        var missing = new List<string>();
+        if (!columns.Contains("ProjectId"))
+            missing.Add("ALTER TABLE Features ADD COLUMN ProjectId INTEGER REFERENCES Projects(Id) ON DELETE CASCADE;");
+        if (!columns.Contains("IsCustom"))
+            missing.Add("ALTER TABLE Features ADD COLUMN IsCustom INTEGER NOT NULL DEFAULT 0;");
+        if (missing.Count == 0)
+            return;
+
+        // Keep a copy of the database as it was before changing its structure.
+        var backup = Path.ChangeExtension(conn.DataSource, null) + $".backup-{DateTime.Now:yyyyMMdd-HHmmss}.db";
+        using (var copy = new SqliteConnection($"Data Source={backup};Pooling=False"))
+        {
+            copy.Open();
+            conn.BackupDatabase(copy);
+        }
+
+        using var transaction = conn.BeginTransaction();
+        using var alter = new SqliteCommand(string.Join(Environment.NewLine, missing), conn, transaction);
+        alter.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     public SqliteConnection CreateConnection()

@@ -36,7 +36,7 @@ public partial class ClientSelectionPage : Page
             _clients.AddRange(clients.Select(c => new ClientItem(c)));
 
             ClientsList.ItemsSource = _clients;
-            CountText.Text = $"{_clients.Count} cliente{(_clients.Count == 1 ? "" : "i")}";
+            CountText.Text = _clients.Count == 1 ? "1 cliente" : $"{_clients.Count} clienti";
             EmptyState.Visibility = _clients.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             if (_clients.Count > 0 && ClientsList.SelectedItem == null)
@@ -62,7 +62,6 @@ public partial class ClientSelectionPage : Page
         if (_selected == null)
         {
             SelectedName.Text = "Nessun cliente";
-            SelectedMeta.Text = "Seleziona un cliente dalla lista.";
             SelectedDetails.Visibility = Visibility.Collapsed;
             SelectedEmpty.Visibility = Visibility.Visible;
             ContinueButton.IsEnabled = false;
@@ -72,7 +71,6 @@ public partial class ClientSelectionPage : Page
         SelectedDetails.Visibility = Visibility.Visible;
         SelectedEmpty.Visibility = Visibility.Collapsed;
         SelectedName.Text = _selected.CompanyName;
-        SelectedMeta.Text = $"Creato il {_selected.CreatedText}";
         DetailContact.Text = _selected.ContactDisplay;
         DetailEmail.Text = string.IsNullOrWhiteSpace(_selected.Email) ? "—" : _selected.Email;
         DetailPhone.Text = string.IsNullOrWhiteSpace(_selected.Phone) ? "—" : _selected.Phone;
@@ -83,9 +81,15 @@ public partial class ClientSelectionPage : Page
 
     private async void NewClient_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new ClientDialog();
+        var dialog = new ClientDialog { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true)
             await LoadDataAsync();
+    }
+
+    private void ClientsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(ClientsList, (DependencyObject)e.OriginalSource) is ListBoxItem)
+            StartConsultation_Click(sender, e);
     }
 
     private void StartConsultation_Click(object sender, RoutedEventArgs e)
@@ -102,5 +106,3 @@ public partial class ClientSelectionPage : Page
             $"Consulenza per {_selected.CompanyName}");
     }
 }
-
-

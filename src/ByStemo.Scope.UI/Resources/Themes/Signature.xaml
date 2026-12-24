@@ -33,8 +33,7 @@
     <SolidColorBrush x:Key="color-info" Color="#35508C"/>
     <SolidColorBrush x:Key="color-info-soft" Color="#E9EDF5"/>
 
+    <SolidColorBrush x:Key="color-secondary" Color="#858D9C"/>
     <SolidColorBrush x:Key="color-focus" Color="#A8775A"/>
     <SolidColorBrush x:Key="color-nav-hover" Color="#14FFFFFF"/>
 </ResourceDictionary>
-
-

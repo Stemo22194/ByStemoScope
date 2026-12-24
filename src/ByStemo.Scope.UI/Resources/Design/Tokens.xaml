@@ -5,15 +5,33 @@
     <!-- ============================================================
          Typography
          ============================================================ -->
-<FontFamily x:Key="font-display">Manrope</FontFamily>
-    <FontFamily x:Key="font-body">Inter</FontFamily>
-    <FontFamily x:Key="font-mono">Consolas</FontFamily>
+    <FontFamily x:Key="font-display">pack://application:,,,/ByStemo.Scope.UI;component/Resources/Fonts/#Manrope, Segoe UI</FontFamily>
+    <FontFamily x:Key="font-body">pack://application:,,,/ByStemo.Scope.UI;component/Resources/Fonts/#Inter, Segoe UI</FontFamily>
 
     <!-- ============================================================
          Brand monogram (B/S interlock) - geometry from Design System
          ============================================================ -->
     <Geometry x:Key="monogram-accent-geometry">M 49,53 L 67,73 L 91,74 L 97,78 L 96,87 L 79,109 L 99,109 L 121,81 L 121,68 L 116,61 L 110,58 L 85,53 Z M 30,32 L 38,42 L 47,38 L 58,38 L 68,40 L 112,40 L 99,23 L 92,19 L 43,19 L 39,20 Z</Geometry>
     <Geometry x:Key="monogram-primary-geometry">M 22,43 L 13,56 L 12,63 L 14,69 L 51,108 L 69,109 L 76,100 L 61,89 L 26,51 Z</Geometry>
+
+    <!-- Line icons on a 24x24 grid, drawn by ui:Icon -->
+    <Geometry x:Key="icon-dashboard">M4,4 H10 V13 H4 Z M14,4 H20 V9 H14 Z M14,13 H20 V20 H14 Z M4,17 H10 V20 H4 Z</Geometry>
+    <Geometry x:Key="icon-plus">M12,5.5 V18.5 M5.5,12 H18.5</Geometry>
+    <Geometry x:Key="icon-clients">M12.5,7.5 A3.5,3.5 0 1 0 5.5,7.5 A3.5,3.5 0 1 0 12.5,7.5 Z M2.5,20 C2.5,16.4 5.4,14 9,14 C12.6,14 15.5,16.4 15.5,20 M15.5,4.3 A3.4,3.4 0 0 1 15.5,10.7 M18,14.6 C20.2,15.5 21.5,17.5 21.5,20</Geometry>
+    <Geometry x:Key="icon-settings">M4,7 H13 M17,7 H20 M4,17 H7 M11,17 H20 M17,7 A2,2 0 1 0 13,7 A2,2 0 1 0 17,7 Z M11,17 A2,2 0 1 0 7,17 A2,2 0 1 0 11,17 Z</Geometry>
+    <Geometry x:Key="icon-search">M17,11 A6,6 0 1 0 5,11 A6,6 0 1 0 17,11 Z M15.5,15.5 L20,20</Geometry>
+    <Geometry x:Key="icon-eye">M2.5,12 C5,7.5 8.3,5.5 12,5.5 C15.7,5.5 19,7.5 21.5,12 C19,16.5 15.7,18.5 12,18.5 C8.3,18.5 5,16.5 2.5,12 Z M15,12 A3,3 0 1 0 9,12 A3,3 0 1 0 15,12 Z</Geometry>
+    <Geometry x:Key="icon-edit">M4,20 L5,15.5 L16.5,4 L20,7.5 L8.5,19 Z M14,6.5 L17.5,10</Geometry>
+    <Geometry x:Key="icon-trash">M4.5,7 H19.5 M9,7 V4.5 H15 V7 M6.5,7 L7.5,20 H16.5 L17.5,7 M10,11 V16 M14,11 V16</Geometry>
+    <Geometry x:Key="icon-arrow">M5.5,12 H18.5 M13,6.5 L18.5,12 L13,17.5</Geometry>
+    <Geometry x:Key="icon-back">M18.5,12 H5.5 M11,6.5 L5.5,12 L11,17.5</Geometry>
+    <Geometry x:Key="icon-file">M6,3.5 H14 L18.5,8 V20.5 H6 Z M14,3.5 V8 H18.5</Geometry>
+    <Geometry x:Key="icon-check">M6,12.5 L10.5,17 L18.5,7.5</Geometry>
+    <Geometry x:Key="icon-copy">M8.5,8.5 H19.5 V19.5 H8.5 Z M15.5,8.5 V4.5 H4.5 V15.5 H8.5</Geometry>
+    <Geometry x:Key="icon-download">M12,4 V15 M7,10.5 L12,15.5 L17,10.5 M4.5,19.5 H19.5</Geometry>
+    <Geometry x:Key="icon-restore">M4.5,5 V10 H9.5 M5,10 A7.5,7.5 0 1 1 4.6,13.5</Geometry>
+    <Geometry x:Key="icon-catalog">M4,6.5 H6 M9.5,6.5 H20 M4,12 H6 M9.5,12 H20 M4,17.5 H6 M9.5,17.5 H20</Geometry>
+    <Geometry x:Key="icon-chevron">M6.5,9.5 L12,15 L17.5,9.5</Geometry>
 
     <sys:Double x:Key="font-size-2xs">11</sys:Double>
     <sys:Double x:Key="font-size-xs">12</sys:Double>
@@ -45,31 +63,36 @@
     <!-- ============================================================
          Elevation (WPF has no box-shadow; these render a soft halo)
          ============================================================ -->
-    <DropShadowEffect x:Key="shadow-sm" BlurRadius="10" ShadowDepth="1" Opacity="0.06" Color="#0F172A"/>
-    <DropShadowEffect x:Key="shadow-md" BlurRadius="24" ShadowDepth="4" Opacity="0.10" Color="#0F172A"/>
-    <DropShadowEffect x:Key="shadow-lg" BlurRadius="40" ShadowDepth="10" Opacity="0.14" Color="#0F172A"/>
+    <DropShadowEffect x:Key="shadow-panel" BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.07" Color="#171D2A"/>
+    <DropShadowEffect x:Key="shadow-popup" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.16" Color="#171D2A"/>
+
+    <!-- Bezel tray and tints for dark surfaces, valid on all three identities -->
+    <SolidColorBrush x:Key="color-bezel" Color="#0A171D2A"/>
+    <SolidColorBrush x:Key="color-bezel-line" Color="#12171D2A"/>
+    <SolidColorBrush x:Key="color-inverse-muted" Color="#A8FFFFFF"/>
+    <SolidColorBrush x:Key="color-inverse-line" Color="#1FFFFFFF"/>
 
     <!-- ============================================================
          Text styles
          ============================================================ -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource font-display}"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-2xl}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="26"/>
+        <Setter Property="FontWeight" Value="ExtraBold"/>
         <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource font-display}"/>
         <Setter Property="FontSize" Value="{StaticResource font-size-lg}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
     </Style>
 
     <Style x:Key="CardTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource font-display}"/>
         <Setter Property="FontSize" Value="{StaticResource font-size-lg}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
     </Style>
 
@@ -92,407 +115,34 @@
         <Setter Property="Foreground" Value="{DynamicResource color-text-muted}"/>
     </Style>
 
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
+        <Setter Property="FontSize" Value="{StaticResource font-size-xs}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{DynamicResource color-text-muted}"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+
+    <Style x:Key="FigureText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource font-display}"/>
+        <Setter Property="FontSize" Value="{StaticResource font-size-4xl}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource color-text-inverse}"/>
+    </Style>
+
     <Style x:Key="EyebrowText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
         <Setter Property="FontSize" Value="{StaticResource font-size-2xs}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource color-text-muted}"/>
     </Style>
 
     <Style x:Key="NumericText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource font-mono}"/>
+        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
         <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-    </Style>
-
-    <!-- ============================================================
-         Surfaces
-         ============================================================ -->
-    <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource radius-lg}"/>
-        <Setter Property="Padding" Value="20"/>
-        <Setter Property="Effect" Value="{StaticResource shadow-sm}"/>
-    </Style>
-
-<Style x:Key="CardFlat" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource radius-lg}"/>
-        <Setter Property="Padding" Value="20"/>
-    </Style>
-
-    <!-- Soft card: no hard border, larger radius, softer shadow -->
-    <Style x:Key="CardSoft" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource radius-xl}"/>
-        <Setter Property="Padding" Value="24"/>
-        <Setter Property="Effect" Value="{StaticResource shadow-md}"/>
-    </Style>
-
-    <!-- Hero card: gradient-ish accent header via background -->
-    <Style x:Key="CardHero" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource radius-xl}"/>
-        <Setter Property="Padding" Value="24"/>
-        <Setter Property="Effect" Value="{StaticResource shadow-md}"/>
-    </Style>
-
-    <Style x:Key="InputShell" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource radius-md}"/>
-        <Setter Property="Padding" Value="10,8"/>
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Background" Value="{DynamicResource color-surface-muted}"/>
-                <Setter Property="Opacity" Value="0.7"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-
-    <!-- ============================================================
-         Inputs
-         ============================================================ -->
-    <Style TargetType="TextBox">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-base}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource color-primary}"/>
-        <Setter Property="SelectionBrush" Value="{DynamicResource color-accent}"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-    </Style>
-
-    <Style TargetType="PasswordBox">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-base}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource color-primary}"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-    </Style>
-
-    <Style TargetType="ComboBox">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,6"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-    </Style>
-
-    <Style TargetType="ComboBoxItem">
-        <Setter Property="Padding" Value="10,8"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="Background" Value="Transparent"/>
-    </Style>
-
-    <!-- ============================================================
-         Checkbox
-         ============================================================ -->
-    <ControlTemplate x:Key="CheckBoxTemplate" TargetType="CheckBox">
-                <StackPanel Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center">
-                    <Border x:Name="Box"
-                            Width="18" Height="18"
-                            CornerRadius="{DynamicResource radius-sm}"
-                            Background="{DynamicResource color-surface}"
-                            BorderBrush="{DynamicResource color-border-strong}"
-                            BorderThickness="1.5">
-                        <Path x:Name="Check"
-                              Data="M 1,5.5 L 5,10 L 12,2"
-                              Stroke="{DynamicResource color-on-primary}"
-                              StrokeThickness="2"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              Visibility="Collapsed"/>
-                    </Border>
-                    <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-                </StackPanel>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource color-primary}"/>
-                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource color-primary}"/>
-                        <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource color-primary}"/>
-                    </Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True">
-                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource color-focus}"/>
-                        <Setter TargetName="Box" Property="BorderThickness" Value="2"/>
-                    </Trigger>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Opacity" Value="0.45"/>
-                    </Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate>
-
-<Style TargetType="CheckBox">
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-        <Setter Property="Template" Value="{StaticResource CheckBoxTemplate}"/>
-    </Style>
-
-    <!-- ============================================================
-         Buttons
-         ============================================================ -->
-    <ControlTemplate x:Key="FocusVisualTemplate" TargetType="Control">
-                <Border Margin="1"
-                        BorderBrush="{DynamicResource color-focus}"
-                        BorderThickness="2"
-                        CornerRadius="{DynamicResource radius-md}"/>
-            </ControlTemplate>
-
-<Style x:Key="FocusVisual" TargetType="Control">
-        <Setter Property="Template" Value="{StaticResource FocusVisualTemplate}"/>
-    </Style>
-
-    <ControlTemplate x:Key="NeutralButtonTemplate" TargetType="Button">
-        <Grid>
-            <Border x:Name="Focus"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource color-focus}"
-                    BorderThickness="2"
-                    CornerRadius="{DynamicResource radius-lg}"
-                    Opacity="0"/>
-            <Border x:Name="Bd"
-                    Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{DynamicResource radius-md}"
-                    Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-            </Border>
-        </Grid>
-        <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-surface-muted}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource color-border-strong}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-surface-muted}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Focus" Property="Opacity" Value="1"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
-                <Setter TargetName="Bd" Property="Cursor" Value="Arrow"/>
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
-
-    <ControlTemplate x:Key="PrimaryButtonTemplate" TargetType="Button">
-        <Grid>
-            <Border x:Name="Focus"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource color-focus}"
-                    BorderThickness="2"
-                    CornerRadius="{DynamicResource radius-lg}"
-                    Opacity="0"/>
-            <Border x:Name="Bd"
-                    Background="{TemplateBinding Background}"
-                    BorderThickness="0"
-                    CornerRadius="{DynamicResource radius-md}"
-                    Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-            </Border>
-        </Grid>
-        <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-primary-hover}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-primary-active}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Focus" Property="Opacity" Value="1"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
-                <Setter TargetName="Bd" Property="Cursor" Value="Arrow"/>
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
-
-    <ControlTemplate x:Key="DangerButtonTemplate" TargetType="Button">
-        <Grid>
-            <Border x:Name="Focus"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource color-focus}"
-                    BorderThickness="2"
-                    CornerRadius="{DynamicResource radius-lg}"
-                    Opacity="0"/>
-            <Border x:Name="Bd"
-                    Background="{TemplateBinding Background}"
-                    BorderThickness="0"
-                    CornerRadius="{DynamicResource radius-md}"
-                    Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-            </Border>
-        </Grid>
-        <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-danger-hover}"/>
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource color-danger-active}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Focus" Property="Opacity" Value="1"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
-                <Setter TargetName="Bd" Property="Cursor" Value="Arrow"/>
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
-
-    <Style TargetType="Button">
-        <Setter Property="Template" Value="{StaticResource NeutralButtonTemplate}"/>
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="14,9"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-    </Style>
-
-    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource color-primary}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-on-primary}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}"/>
-    </Style>
-
-    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border-strong}"/>
-    </Style>
-
-    <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text-muted}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="10,6"/>
-    </Style>
-
-    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource color-danger}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-on-primary}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Template" Value="{StaticResource DangerButtonTemplate}"/>
-    </Style>
-
-    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-        <Setter Property="Width" Value="34"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-lg}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-    </Style>
-
-    <!-- ============================================================
-         DataGrid
-         ============================================================ -->
-    <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{DynamicResource color-surface-muted}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text-muted}"/>
-        <Setter Property="Height" Value="36"/>
-        <Setter Property="Padding" Value="12,0"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-2xs}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="BorderThickness" Value="0,0,1,1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-    </Style>
-
-    <Style TargetType="DataGridRow">
-        <Setter Property="Height" Value="46"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Padding" Value="0"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource color-surface-muted}"/>
-            </Trigger>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource color-accent-soft}"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-
-    <Style TargetType="DataGridCell">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
-        <Setter Property="FontFamily" Value="{StaticResource font-body}"/>
-        <Setter Property="Foreground" Value="{DynamicResource color-text}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-
-    <Style TargetType="DataGrid">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="RowBackground" Value="{DynamicResource color-surface}"/>
-        <Setter Property="AlternatingRowBackground" Value="{DynamicResource color-surface}"/>
-        <Setter Property="HeadersVisibility" Value="Column"/>
-        <Setter Property="SelectionMode" Value="Single"/>
-        <Setter Property="SelectionUnit" Value="FullRow"/>
-        <Setter Property="IsReadOnly" Value="True"/>
-        <Setter Property="EnableRowVirtualization" Value="True"/>
-        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
-        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
-    </Style>
-
-    <Style x:Key="ThemeChoice" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource color-surface}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource color-border}"/>
-        <Setter Property="Padding" Value="10,12"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="FontSize" Value="{StaticResource font-size-sm}"/>
     </Style>
 
 </ResourceDictionary>
-
-
-
-
-
-
-
-
-
-
-
-
