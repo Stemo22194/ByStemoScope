@@ -123,10 +123,11 @@ public class CatalogItem
     public Visibility RestoreVisibility => Feature.IsActive ? Visibility.Collapsed : Visibility.Visible;
 }
 
-public record BriefItem(Quote Quote)
+public record DocumentItem(Quote Quote)
 {
-    public string Title => $"Versione {Quote.Version}";
-    public string Detail => $"{Quote.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {UIHelpers.FormatCurrency(Quote.FinalCost ?? 0m)}";
+    public string Title => $"{Labels.For(Quote.Kind)} v{Quote.Version}";
+    public string Detail => $"{Quote.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}"
+        + (Quote.Kind == DocumentKind.Recap ? string.Empty : $" · {UIHelpers.FormatCurrency(Quote.FinalCost ?? 0m)}");
 }
 
 public class ConstraintItem

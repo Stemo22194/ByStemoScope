@@ -13,23 +13,24 @@ using Serilog;
 
 namespace ByStemo.Scope.UI;
 
-/// <summary>Keeps every version of the brief, so it is always clear what the client received.</summary>
-public static class BriefArchive
+/// <summary>Keeps every version of the generated documents, so it is always clear what the client received.</summary>
+public static class DocumentArchive
 {
     private static string Folder(int projectId) => Path.Combine(AppPaths.DataFolder, "Brief", projectId.ToString());
 
     /// <summary>Creates a new version, or returns the last one when nothing has changed.</summary>
-    public static async Task<Quote> CreateAsync(DatabaseInitializer db, PdfService pdf, Project project, AppSettings settings, string theme)
+    public static async Task<Quote> CreateAsync(DocumentKind kind, DatabaseInitializer db, PdfService pdf, Project project, AppSettings settings, string theme)
     {
         var quotes = new QuoteRepository(db);
-        var last = (await quotes.GetByProjectAsync(project.Id)).FirstOrDefault();
-        var fingerprint = Fingerprint(project, settings, theme);
+        var last = (await quotes.GetByProjectAsync(project.Id)).FirstOrDefault(quote => quote.Kind == kind);
+        var fingerprint = Fingerprint(kind, project, settings, theme);
         if (last != null && last.Notes == fingerprint && File.Exists(last.PdfPath))
             return last;
 
         var quote = new Quote
         {
             ProjectId = project.Id,
+            Kind = kind,
             Version = (last?.Version ?? 0) + 1,
             TotalDays = project.EstimatedDays,
             TotalCost = project.EstimatedCost,
@@ -40,12 +41,12 @@ public static class BriefArchive
 
         var folder = Folder(project.Id);
         Directory.CreateDirectory(folder);
-        quote.PdfPath = Path.Combine(folder, $"Brief v{quote.Version} - {SafeName(project.Title)}.pdf");
+        quote.PdfPath = Path.Combine(folder, $"{Labels.For(kind)} v{quote.Version} - {SafeName(project.Title)}.pdf");
         // Written aside first: a failure must not leave an empty document behind.
         var draft = quote.PdfPath + ".tmp";
         try
         {
-            await Task.Run(() => pdf.GenerateBrief(project, settings, theme, draft));
+            await Task.Run(() => pdf.Generate(kind, project, settings, theme, draft, quote.Version));
             File.Move(draft, quote.PdfPath, overwrite: true);
         }
         finally
@@ -66,7 +67,7 @@ public static class BriefArchive
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "Brief del progetto {Id} non eliminati, forse aperti in un altro programma", projectId);
+            Log.Warning(ex, "Documenti del progetto {Id} non eliminati, forse aperti in un altro programma", projectId);
         }
     }
 
@@ -78,7 +79,7 @@ public static class BriefArchive
     }
 
     // Everything printed on the document, date included.
-    private static string Fingerprint(Project p, AppSettings s, string theme)
+    private static string Fingerprint(DocumentKind kind, Project p, AppSettings s, string theme)
     {
         var content = JsonSerializer.Serialize(new
         {
@@ -89,6 +90,12 @@ public static class BriefArchive
             Constraints = p.Constraints.Select(c => new { c.ConstraintKey, c.IsIncluded, c.Notes }),
             s.CompanyName, s.CompanyAddress, s.CompanyVat, s.CompanyEmail, s.CompanyPhone, s.CompanyWebsite
         });
+        content += kind switch
+        {
+            DocumentKind.Quote => JsonSerializer.Serialize(new { Lines = new EstimationService().PriceLines(p, s), s.VatPercent, s.QuoteValidityDays, s.QuoteTerms }),
+            DocumentKind.Recap => JsonSerializer.Serialize(PlanSummary.ForClient(p)),
+            _ => string.Empty
+        };
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
     }
 }

@@ -3,7 +3,7 @@ using Dapper;
 
 namespace ByStemo.Scope.Data.Repositories;
 
-/// <summary>Versions of the brief generated for each project.</summary>
+/// <summary>Versions of the documents generated for each project.</summary>
 public class QuoteRepository
 {
     private readonly DatabaseInitializer _db;
@@ -14,18 +14,18 @@ public class QuoteRepository
     {
         using var conn = _db.CreateConnection();
         return (await conn.QueryAsync<Quote>(
-            "SELECT * FROM Quotes WHERE ProjectId = @Id ORDER BY Version DESC", new { Id = projectId })).ToList();
+            "SELECT * FROM Quotes WHERE ProjectId = @Id ORDER BY Id DESC", new { Id = projectId })).ToList();
     }
 
     public async Task InsertAsync(Quote quote)
     {
         using var conn = _db.CreateConnection();
         await conn.ExecuteAsync(
-            @"INSERT INTO Quotes (ProjectId, Version, TotalDays, TotalCost, Discount, FinalCost, Status, PdfPath, Notes)
-              VALUES (@ProjectId, @Version, @TotalDays, @TotalCost, @Discount, @FinalCost, @Status, @PdfPath, @Notes)",
+            @"INSERT INTO Quotes (ProjectId, Kind, Version, TotalDays, TotalCost, Discount, FinalCost, Status, PdfPath, Notes)
+              VALUES (@ProjectId, @Kind, @Version, @TotalDays, @TotalCost, @Discount, @FinalCost, @Status, @PdfPath, @Notes)",
             new
             {
-                quote.ProjectId, quote.Version, quote.TotalDays, quote.TotalCost, quote.Discount, quote.FinalCost,
+                quote.ProjectId, Kind = quote.Kind.ToString(), quote.Version, quote.TotalDays, quote.TotalCost, quote.Discount, quote.FinalCost,
                 Status = quote.Status.ToString(), quote.PdfPath, quote.Notes
             });
     }

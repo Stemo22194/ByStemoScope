@@ -24,6 +24,11 @@ public static class Ui
     public static string? GetPlaceholder(DependencyObject d) => (string?)d.GetValue(PlaceholderProperty);
     public static void SetPlaceholder(DependencyObject d, string? value) => d.SetValue(PlaceholderProperty, value);
 
+    public static readonly DependencyProperty CornerProperty = DependencyProperty.RegisterAttached(
+        "Corner", typeof(CornerRadius), typeof(Ui), new PropertyMetadata(new CornerRadius(20)));
+    public static CornerRadius GetCorner(DependencyObject d) => (CornerRadius)d.GetValue(CornerProperty);
+    public static void SetCorner(DependencyObject d, CornerRadius value) => d.SetValue(CornerProperty, value);
+
     // Resource keys instead of brushes, so data-bound colours follow theme changes.
     public static readonly DependencyProperty BackgroundKeyProperty = DependencyProperty.RegisterAttached(
         "BackgroundKey", typeof(string), typeof(Ui), new PropertyMetadata(null, (d, e) =>

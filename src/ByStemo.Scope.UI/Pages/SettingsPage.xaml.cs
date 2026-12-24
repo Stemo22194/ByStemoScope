@@ -43,6 +43,10 @@ public partial class SettingsPage : Page
         DomainBox.Text = _settings.DomainCost.ToString();
         MaintenanceBox.Text = _settings.MaintenanceCostYear1.ToString();
 
+        VatBox.Text = _settings.VatPercent == 0 ? string.Empty : _settings.VatPercent.ToString("0.##");
+        ValidityBox.Text = _settings.QuoteValidityDays.ToString();
+        TermsBox.Text = _settings.QuoteTerms ?? string.Empty;
+
         SmtpHostBox.Text = _settings.SmtpHost ?? string.Empty;
         SmtpPortBox.Text = _settings.SmtpPort.ToString();
         SmtpUserBox.Text = _settings.SmtpUser ?? string.Empty;
@@ -67,6 +71,8 @@ public partial class SettingsPage : Page
             !decimal.TryParse(HostingBox.Text, out var hosting) || hosting < 0 ||
             !decimal.TryParse(DomainBox.Text, out var domain) || domain < 0 ||
             !decimal.TryParse(MaintenanceBox.Text, out var maintenance) || maintenance < 0 ||
+            !decimal.TryParse(string.IsNullOrWhiteSpace(VatBox.Text) ? "0" : VatBox.Text, out var vat) || vat < 0 || vat > 100 ||
+            !int.TryParse(ValidityBox.Text, out var validity) || validity < 1 || validity > 365 ||
             !int.TryParse(BackupDaysBox.Text, out var backupDays) || backupDays < 1 || backupDays > 365 ||
             !int.TryParse(BackupCountBox.Text, out var backupCount) || backupCount < 1 || backupCount > 100 ||
             !int.TryParse(SmtpPortBox.Text, out var port) || port < 1 || port > 65535)
@@ -103,6 +109,10 @@ public partial class SettingsPage : Page
         _settings.HostingCostAnnual = hosting;
         _settings.DomainCost = domain;
         _settings.MaintenanceCostYear1 = maintenance;
+
+        _settings.VatPercent = vat;
+        _settings.QuoteValidityDays = validity;
+        _settings.QuoteTerms = TermsBox.Text.Trim();
 
         _settings.SmtpHost = SmtpHostBox.Text.Trim();
         _settings.SmtpPort = port;

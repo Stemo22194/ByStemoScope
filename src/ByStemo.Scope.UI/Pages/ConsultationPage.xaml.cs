@@ -66,6 +66,7 @@ public ConsultationPage(Client client)
         _settings = App.Services.GetRequiredService<AppSettings>();
 
         _saveTimer.Tick += OnSaveTimerTick;
+        ShowDocumentKind();
 
         ClientNameText.Text = client.CompanyName;
         TitleBox.Text = $"Progetto {client.CompanyName}";
@@ -225,6 +226,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
         BuildQuestions();
         ShowPageIdeas();
         UpdateAll();
+        RefreshSection();
     }
 
     private void OnStatusChanged(object sender, SelectionChangedEventArgs e) => UpdateAll();
@@ -454,6 +456,9 @@ public ConsultationPage(Client client, int projectId) : this(client)
             Discount = _discount,
             PaymentMode = PaymentModes[Math.Max(0, PaymentCombo.SelectedIndex)],
             BudgetIndicative = _budget,
+            Pages = _pages.Select(page => page.ToPage()).ToList(),
+            Answers = CurrentAnswers(),
+            QuickNotes = _notes.Select(note => note.ToNote()).Where(note => note.Text.Length > 0).ToList(),
             // Not editable here: keep what is already stored.
             TranscriptPath = _existing?.TranscriptPath,
             AudioPath = _existing?.AudioPath
@@ -546,7 +551,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
                 });
             }
 
-            await _projectRepo.SavePlanAsync(_projectId, _pages.Select(page => page.ToPage()).ToList(), CurrentAnswers());
+            await _projectRepo.SavePlanAsync(project);
 
             SaveStatus.Text = $"Salvato {DateTime.Now:HH:mm:ss}";
             SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-success");
@@ -571,7 +576,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
             new { Id = projectId })).ToList();
     }
 
-    private Project BuildBrief()
+    private Project BuildDocument()
     {
         var project = BuildProject();
         project.Client = _client;
@@ -583,8 +588,61 @@ public ConsultationPage(Client client, int projectId) : this(client)
         return project;
     }
 
-    private async void GenerateBrief_Click(object sender, RoutedEventArgs e)
+    private static readonly (DocumentKind Kind, string Hint)[] Documents =
     {
+        (DocumentKind.Brief, "Funzionalità, priorità e prossimi passi"),
+        (DocumentKind.Quote, "Prezzo voce per voce, da firmare"),
+        (DocumentKind.Recap, "Decisioni e punti aperti, senza prezzi")
+    };
+
+    private void ShowDocumentKind() => DocumentButton.Content = Labels.For(_settings.PreferredDocument);
+
+    private void DocumentMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = DocumentButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            // The menu has room around it for its shadow.
+            HorizontalOffset = -14
+        };
+        foreach (var (kind, hint) in Documents)
+        {
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = Labels.For(kind), FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock { Text = hint, Style = (Style)FindResource("OptionalLine") });
+            var item = new MenuItem { Header = text, IsChecked = kind == _settings.PreferredDocument };
+            System.Windows.Automation.AutomationProperties.SetName(item, Labels.For(kind));
+            item.Click += (_, _) => ChooseDocument(kind);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    // The choice stays for the next consultations too.
+    private void ChooseDocument(DocumentKind kind)
+    {
+        _settings.PreferredDocument = kind;
+        ShowDocumentKind();
+        try
+        {
+            SettingsStore.Save(_db, _settings);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Scelta del documento non salvata");
+        }
+    }
+
+    private async void GenerateDocument_Click(object sender, RoutedEventArgs e)
+    {
+        var kind = _settings.PreferredDocument;
+        if (kind == DocumentKind.Quote && _estimation.PriceLines(BuildProject(), _settings).Count == 0)
+        {
+            MessageBox.Show("Scegli almeno una funzionalità per creare il preventivo.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         try
         {
             await WaitForSaveAsync();
@@ -592,21 +650,21 @@ public ConsultationPage(Client client, int projectId) : this(client)
             if (_projectId == 0)
                 throw new InvalidOperationException("Consulenza non salvata");
 
-            var brief = await BriefArchive.CreateAsync(_db, _pdf, BuildBrief(), _settings, ThemeManager.CurrentTheme);
+            var document = await DocumentArchive.CreateAsync(kind, _db, _pdf, BuildDocument(), _settings, ThemeManager.CurrentTheme);
             try
             {
-                Process.Start(new ProcessStartInfo(brief.PdfPath!) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(document.PdfPath!) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "Brief non aperto");
-                MessageBox.Show($"Il brief è pronto, ma non c'è un programma per aprire i PDF.\n\nLo trovi qui:\n{brief.PdfPath}", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Information);
+                Log.Warning(ex, "Documento non aperto");
+                MessageBox.Show($"Il documento è pronto, ma non c'è un programma per aprire i PDF.\n\nLo trovi qui:\n{document.PdfPath}", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Brief non generato");
-            MessageBox.Show("Non è stato possibile generare il brief. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Log.Error(ex, "Documento {Kind} non generato", kind);
+            MessageBox.Show("Non è stato possibile generare il documento. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

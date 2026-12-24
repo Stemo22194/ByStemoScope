@@ -23,6 +23,14 @@ public class AppSettings
     public decimal SslCost { get; set; } = 0m;
     public decimal MaintenanceCostYear1 { get; set; } = 300m;
 
+    // Documents
+    /// <summary>0 when VAT is not added to the quote.</summary>
+    public decimal VatPercent { get; set; }
+    public int QuoteValidityDays { get; set; } = 30;
+    public string? QuoteTerms { get; set; }
+    /// <summary>The document the consultation page offers first.</summary>
+    public DocumentKind PreferredDocument { get; set; }
+
     // Email
     public string? SmtpHost { get; set; }
     public int SmtpPort { get; set; } = 587;

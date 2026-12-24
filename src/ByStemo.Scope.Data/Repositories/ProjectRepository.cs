@@ -1,6 +1,7 @@
 ﻿using ByStemo.Scope.Core.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
+using System.Globalization;
 using System.Text.Json;
 
 namespace ByStemo.Scope.Data.Repositories;
@@ -43,6 +44,15 @@ public class ProjectRepository
         foreach (var (key, answer) in await conn.QueryAsync<(string, string)>(
             "SELECT QuestionKey, Answer FROM ProjectAnswers WHERE ProjectId = @Id", new { Id = id }))
             project.Answers[key] = answer;
+
+        project.QuickNotes = (await conn.QueryAsync<(string Text, string Kind, string CreatedAt)>(
+                "SELECT Text, Kind, CreatedAt FROM ProjectNotes WHERE ProjectId = @Id ORDER BY Id", new { Id = id }))
+            .Select(row => new QuickNote
+            {
+                Text = row.Text,
+                Kind = Enum.Parse<NoteKind>(row.Kind),
+                CreatedAt = DateTime.Parse(row.CreatedAt, CultureInfo.InvariantCulture)
+            }).ToList();
 
         var scenarioRows = await conn.QueryAsync<(int Id, int ProjectId, string Name, string FeatureIds, int? EstimatedDays, double? EstimatedCost, string CreatedAt)>(
             "SELECT Id, ProjectId, Name, FeatureIds, EstimatedDays, EstimatedCost, CreatedAt FROM Scenarios WHERE ProjectId = @Id", new { Id = id });
@@ -103,15 +113,23 @@ public class ProjectRepository
         });
     }
 
-    /// <summary>Replaces pages, notes and answers of a project in one go.</summary>
-    public async Task SavePlanAsync(int projectId, IReadOnlyList<ProjectPage> pages, IReadOnlyDictionary<string, string> answers)
+    /// <summary>Replaces pages, answers and quick notes of a stored project in one go.</summary>
+    public async Task SavePlanAsync(Project project)
     {
         using var conn = _db.CreateConnection();
         using var transaction = conn.BeginTransaction();
-        await WritePagesAsync(conn, projectId, pages, transaction);
+        var projectId = project.Id;
+        await WritePagesAsync(conn, projectId, project.Pages, transaction);
+        await conn.ExecuteAsync("DELETE FROM ProjectNotes WHERE ProjectId = @projectId", new { projectId }, transaction);
+        await conn.ExecuteAsync("INSERT INTO ProjectNotes (ProjectId, Text, Kind, CreatedAt) VALUES (@projectId, @Text, @Kind, @CreatedAt)",
+            project.QuickNotes.Select(note => new
+            {
+                projectId, note.Text, Kind = note.Kind.ToString(),
+                CreatedAt = note.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            }), transaction);
         await conn.ExecuteAsync("DELETE FROM ProjectAnswers WHERE ProjectId = @projectId", new { projectId }, transaction);
         await conn.ExecuteAsync("INSERT INTO ProjectAnswers (ProjectId, QuestionKey, Answer) VALUES (@projectId, @Key, @Value)",
-            answers.Select(answer => new { projectId, answer.Key, answer.Value }), transaction);
+            project.Answers.Select(answer => new { projectId, answer.Key, answer.Value }), transaction);
         transaction.Commit();
     }
 
@@ -192,6 +210,9 @@ public class ProjectRepository
         await WritePagesAsync(conn, copy, pages, transaction);
         await conn.ExecuteAsync(
             "INSERT INTO ProjectAnswers (ProjectId, QuestionKey, Answer) SELECT @Copy, QuestionKey, Answer FROM ProjectAnswers WHERE ProjectId = @Id",
+            new { Copy = copy, Id = id }, transaction);
+        await conn.ExecuteAsync(
+            "INSERT INTO ProjectNotes (ProjectId, Text, Kind, CreatedAt) SELECT @Copy, Text, Kind, CreatedAt FROM ProjectNotes WHERE ProjectId = @Id ORDER BY Id",
             new { Copy = copy, Id = id }, transaction);
         transaction.Commit();
         return copy;

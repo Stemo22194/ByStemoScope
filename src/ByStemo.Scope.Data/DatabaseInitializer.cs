@@ -91,6 +91,13 @@ CREATE TABLE IF NOT EXISTS ProjectPages (
     FeatureIds TEXT NOT NULL DEFAULT '[]',
     SortOrder INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS ProjectNotes (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ProjectId INTEGER NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
+    Text TEXT NOT NULL,
+    Kind TEXT NOT NULL,
+    CreatedAt TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ProjectAnswers (
     ProjectId INTEGER NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
     QuestionKey TEXT NOT NULL,
@@ -138,6 +145,7 @@ CREATE TABLE IF NOT EXISTS Settings (
 CREATE INDEX IF NOT EXISTS idx_projects_client ON Projects(ClientId);
 CREATE INDEX IF NOT EXISTS idx_projectfeatures_project ON ProjectFeatures(ProjectId);
 CREATE INDEX IF NOT EXISTS idx_projectpages_project ON ProjectPages(ProjectId);
+CREATE INDEX IF NOT EXISTS idx_projectnotes_project ON ProjectNotes(ProjectId);
 CREATE INDEX IF NOT EXISTS idx_quotes_project ON Quotes(ProjectId);
 CREATE INDEX IF NOT EXISTS idx_sentiment_project ON SentimentLogs(ProjectId);
 ";
@@ -145,23 +153,32 @@ CREATE INDEX IF NOT EXISTS idx_sentiment_project ON SentimentLogs(ProjectId);
         using var cmd = new SqliteCommand(sql, conn);
         cmd.ExecuteNonQuery();
 
-        AddCustomFeatureColumns(conn);
+        AddMissingColumns(conn);
     }
 
-    // Databases created before custom features lack these two columns.
-    private static void AddCustomFeatureColumns(SqliteConnection conn)
+    // Databases created by earlier versions lack these columns.
+    private static void AddMissingColumns(SqliteConnection conn)
     {
-        var columns = new HashSet<string>();
-        using (var info = new SqliteCommand("SELECT name FROM pragma_table_info('Features')", conn))
-        using (var reader = info.ExecuteReader())
+        HashSet<string> ColumnsOf(string table)
+        {
+            var names = new HashSet<string>();
+            using var info = new SqliteCommand($"SELECT name FROM pragma_table_info('{table}')", conn);
+            using var reader = info.ExecuteReader();
             while (reader.Read())
-                columns.Add(reader.GetString(0));
+                names.Add(reader.GetString(0));
+            return names;
+        }
+
+        var columns = ColumnsOf("Features");
 
         var missing = new List<string>();
         if (!columns.Contains("ProjectId"))
             missing.Add("ALTER TABLE Features ADD COLUMN ProjectId INTEGER REFERENCES Projects(Id) ON DELETE CASCADE;");
         if (!columns.Contains("IsCustom"))
             missing.Add("ALTER TABLE Features ADD COLUMN IsCustom INTEGER NOT NULL DEFAULT 0;");
+        // Until then every stored document was a brief.
+        if (!ColumnsOf("Quotes").Contains("Kind"))
+            missing.Add("ALTER TABLE Quotes ADD COLUMN Kind TEXT NOT NULL DEFAULT 'Brief';");
         if (missing.Count == 0)
             return;
 

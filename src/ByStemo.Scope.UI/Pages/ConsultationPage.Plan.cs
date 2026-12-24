@@ -26,6 +26,8 @@ public partial class ConsultationPage
             _answers[key] = answer;
         foreach (var page in _existing?.Pages ?? new())
             _pages.Add(Watch(new PlanItem(page)));
+        foreach (var note in _existing?.QuickNotes ?? new())
+            _notes.Add(Watch(new NoteItem(note)));
 
         PagesList.ItemsSource = _pages;
         BuildQuestions();
@@ -39,12 +41,20 @@ public partial class ConsultationPage
 
         static Visibility When(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;
         var pages = PagesTab.IsChecked == true;
+        var summary = SummaryTab.IsChecked == true;
         FeaturesPanel.Visibility = When(FeaturesTab.IsChecked == true);
         QuestionsPanel.Visibility = When(QuestionsTab.IsChecked == true);
         PagesPanel.Visibility = When(pages);
-        EstimatePanel.Visibility = When(!pages);
-        if (pages)
-            ShowPlanFeatures();
+        SummaryPanel.Visibility = When(summary);
+        EstimatePanel.Visibility = When(!pages && !summary);
+        RefreshSection();
+    }
+
+    // These two sections are lists built from the rest of the page.
+    private void RefreshSection()
+    {
+        if (PagesTab.IsChecked == true) ShowPlanFeatures();
+        if (SummaryTab.IsChecked == true) ShowSummary();
     }
 
     // Edits are saved after a short pause: do not lose the last ones when leaving.
@@ -108,9 +118,7 @@ public partial class ConsultationPage
         var hint = ((HintItem)((FrameworkElement)sender).DataContext).Hint;
         if (hint.Constraint != null)
         {
-            _constraintItems.First(x => x.Key == hint.Constraint).IsIncluded = true;
-            ConstraintsList.ItemsSource = null;
-            ConstraintsList.ItemsSource = _constraintItems;
+            Include(_constraintItems.First(x => x.Key == hint.Constraint), true);
         }
         else if (FindFeature(hint.Feature!) is { } feature)
         {
@@ -118,6 +126,13 @@ public partial class ConsultationPage
             ApplyFilter();
         }
         UpdateAll();
+    }
+
+    private void Include(ConstraintItem constraint, bool included)
+    {
+        constraint.IsIncluded = included;
+        ConstraintsList.ItemsSource = null;
+        ConstraintsList.ItemsSource = _constraintItems;
     }
 
     // ---- Pages and notes
@@ -284,7 +299,7 @@ public partial class ConsultationPage
         }
         if (_budget is not { } budget)
         {
-            ShowBudgetHint("Lo vedi solo tu: non compare nel brief.", "color-text-muted");
+            ShowBudgetHint("Lo vedi solo tu: non compare nei documenti.", "color-text-muted");
             return;
         }
 

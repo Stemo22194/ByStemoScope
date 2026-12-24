@@ -30,6 +30,8 @@ public class Project
     /// <summary>Pages or screens to design, with the notes taken during the meeting.</summary>
     public List<ProjectPage> Pages { get; set; } = new();
 
+    public List<QuickNote> QuickNotes { get; set; } = new();
+
     /// <summary>Answers to the guided questions, by question key.</summary>
     public Dictionary<string, string> Answers { get; set; } = new();
 

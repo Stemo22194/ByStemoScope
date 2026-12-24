@@ -226,7 +226,7 @@ public partial class DashboardPage : Page
             "Conferma eliminazione", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (result != MessageBoxResult.Yes) return;
         await _projects.DeleteAsync(id);
-        BriefArchive.DeleteFor(id);
+        DocumentArchive.DeleteFor(id);
         await LoadDataAsync();
     }
 

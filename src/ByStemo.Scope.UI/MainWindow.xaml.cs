@@ -153,7 +153,17 @@ public partial class MainWindow : Window
                     Navigate(new CatalogPage(), "Catalogo", "Funzionalità proposte nelle consulenze");
                     e.Handled = true;
                     return;
+                case Key.K when ContentHost.Content is ConsultationPage consultation:
+                    consultation.FocusQuickLine();
+                    e.Handled = true;
+                    return;
                 case Key.F when SearchField() is { } search:
+                    if (ContentHost.Content is ConsultationPage { FeaturesTab: { } features } page)
+                    {
+                        // The search field is in the first section.
+                        features.IsChecked = true;
+                        page.UpdateLayout();
+                    }
                     search.Focus();
                     search.SelectAll();
                     e.Handled = true;

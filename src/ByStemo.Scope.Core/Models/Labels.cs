@@ -43,6 +43,13 @@ public static class Labels
         _ => "Da definire"
     };
 
+    public static string For(DocumentKind kind) => kind switch
+    {
+        DocumentKind.Quote => "Preventivo",
+        DocumentKind.Recap => "Riepilogo",
+        _ => "Brief"
+    };
+
     public static string For(FeatureCategory category)
         => category == FeatureCategory.Seo ? "SEO" : category.ToString();
 

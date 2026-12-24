@@ -52,15 +52,15 @@
                     </ItemsControl>
                     <TextBlock Text="Note riservate" Style="{StaticResource CardTitle}" Margin="0,18,0,8"/>
                     <TextBlock x:Name="NotesText" TextWrapping="Wrap" LineHeight="22" MaxWidth="620" HorizontalAlignment="Left"/>
-                    <TextBlock Text="Brief generati" Style="{StaticResource CardTitle}" Margin="0,22,0,8"/>
-                    <TextBlock x:Name="NoBriefs" Text="Nessun brief generato. Crealo dalla modifica della consulenza." Style="{StaticResource MutedText}"/>
-                    <ItemsControl x:Name="BriefsList" Focusable="False">
+                    <TextBlock Text="Documenti generati" Style="{StaticResource CardTitle}" Margin="0,22,0,8"/>
+                    <TextBlock x:Name="NoDocuments" Text="Nessun documento generato. Crealo dalla modifica della consulenza." Style="{StaticResource MutedText}"/>
+                    <ItemsControl x:Name="DocumentsList" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,8">
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-eye}" ToolTip="Apri il PDF" AutomationProperties.Name="Apri il PDF" Click="OpenBrief_Click"/>
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" Width="100"/>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-eye}" ToolTip="Apri il PDF" AutomationProperties.Name="Apri il PDF" Click="OpenDocument_Click"/>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" Width="120"/>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </Border>

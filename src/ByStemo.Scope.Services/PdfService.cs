@@ -49,10 +49,16 @@ public class PdfService
         }
     }
 
-    public string GenerateBrief(Project project, AppSettings settings, string identity = "core", string? outputPath = null)
+    /// <summary>Writes the document as PDF. The version is part of the quote number.</summary>
+    public void Generate(DocumentKind kind, Project project, AppSettings settings, string identity, string path, int version = 1)
     {
-        var path = outputPath ?? Path.Combine(Path.GetTempPath(), $"brief_{project.Id}_{DateTime.Now:yyyyMMddHHmmss}.pdf");
         var c = PaletteFor(identity);
+        var (title, content) = kind switch
+        {
+            DocumentKind.Quote => ("Preventivo", (Action<ColumnDescriptor>)(column => QuoteContent(column, project, settings, version, c))),
+            DocumentKind.Recap => ("Riepilogo dell'incontro", column => RecapContent(column, project, c)),
+            _ => ("Brief di progetto", column => BriefContent(column, project, c))
+        };
 
         Document.Create(document => document.Page(page =>
         {
@@ -62,32 +68,185 @@ public class PdfService
 
             page.Header().Column(header =>
             {
-                header.Item().ShowOnce().Element(e => Cover(e, project, settings, c));
+                header.Item().ShowOnce().Element(e => Cover(e, title, project, settings, c));
                 header.Item().SkipOnce().Element(e => RunningHeader(e, project, settings, c));
             });
             page.Content().PaddingHorizontal(Side).PaddingTop(18).PaddingBottom(4).Column(column =>
             {
                 column.Spacing(17);
-                column.Item().Element(e => Summary(e, project, c));
-                column.Item().Element(e => Features(e, project, c));
-                if (project.Constraints.Count > 0)
-                    column.Item().ShowEntire().Element(e => Constraints(e, project, c));
-                column.Item().ShowEntire().Element(e => NextSteps(e, c));
+                content(column);
             });
             page.Footer().PaddingHorizontal(Side).PaddingBottom(22).Element(e => Footer(e, settings, c));
         }))
         .WithMetadata(new DocumentMetadata
         {
-            Title = $"Brief di progetto: {project.Title}",
+            Title = $"{title}: {project.Title}",
             Author = settings.CompanyName,
             Language = "it-IT"
         })
         .GeneratePdf(path);
-
-        return path;
     }
 
-    private static void Cover(IContainer container, Project project, AppSettings settings, Palette c)
+    private static void BriefContent(ColumnDescriptor column, Project project, Palette c)
+    {
+        column.Item().Element(e => Summary(e, project, c));
+        column.Item().Element(e => Features(e, project, c));
+        if (project.Constraints.Count > 0)
+            column.Item().ShowEntire().Element(e => Constraints(e, project, c));
+        column.Item().ShowEntire().Element(e => NextSteps(e, c));
+    }
+
+    // ---- Quote
+
+    private static void QuoteContent(ColumnDescriptor column, Project project, AppSettings settings, int version, Palette c)
+    {
+        var lines = Rounded(new EstimationService().PriceLines(project, settings));
+        var gross = lines.Sum(line => line.Price);
+        var net = Math.Max(0m, gross - project.Discount);
+        var vat = Math.Round(net * settings.VatPercent / 100m, 2, MidpointRounding.AwayFromZero);
+        var expiry = DateTime.Today.AddDays(settings.QuoteValidityDays);
+
+        column.Item().Row(row =>
+        {
+            row.Spacing(14);
+            row.RelativeItem(3).Element(e => InfoCard(e, c,
+                ("Numero", $"{project.Id}/{version}"),
+                ("Data", DateTime.Today.ToString("d MMMM yyyy", Italian)),
+                ("Cliente", project.Client?.CompanyName ?? "Non indicato"),
+                ("Referente", project.Client?.ContactName),
+                ("Email", project.Client?.Email),
+                ("Telefono", project.Client?.Phone)));
+            row.RelativeItem(2).Background(c.Primary).CornerRadius(12).Padding(18).Column(total =>
+            {
+                total.Item().Text(vat > 0 ? "Totale IVA inclusa" : "Totale").FontColor("#C9CBD1");
+                total.Item().Text(Money(net + vat)).FontFamily(Display).ExtraBold().FontSize(23).LineHeight(1.3f).FontColor(Colors.White);
+                total.Item().PaddingTop(8).Text($"Valido fino al {expiry.ToString("d MMMM yyyy", Italian)}").FontColor(Colors.White);
+            });
+        });
+
+        column.Item().Column(items =>
+        {
+            items.Item().EnsureSpace(110).Element(e => Heading(e, "Voci del preventivo"));
+            items.Item().Table(table =>
+            {
+                table.ColumnsDefinition(columns => { columns.RelativeColumn(); columns.ConstantColumn(100); });
+                table.Header(header =>
+                {
+                    IContainer Head(IContainer cell) => cell.BorderBottom(1).BorderColor(c.Primary).PaddingBottom(6)
+                        .DefaultTextStyle(x => x.FontSize(8.5f).SemiBold().FontColor(c.Muted));
+                    header.Cell().Element(Head).Text("Voce");
+                    header.Cell().Element(Head).AlignRight().Text("Importo");
+                });
+                IContainer Row(IContainer cell) => cell.BorderBottom(0.75f).BorderColor(c.Border).PaddingVertical(7);
+                foreach (var line in lines)
+                {
+                    table.Cell().Element(Row).PaddingRight(14).ShowEntire().Column(name =>
+                    {
+                        name.Item().Text(line.Name).SemiBold();
+                        if (!string.IsNullOrWhiteSpace(line.Description))
+                            name.Item().Text(line.Description).FontSize(8.5f).FontColor(c.Muted);
+                    });
+                    table.Cell().Element(Row).AlignRight().Text(line.Price == 0 ? "Incluso" : Money(line.Price)).SemiBold();
+                }
+            });
+
+            items.Item().ShowEntire().PaddingTop(12).AlignRight().Width(230).Column(totals =>
+            {
+                void Total(string label, decimal amount) => totals.Item().PaddingVertical(2.5f).Row(row =>
+                {
+                    row.RelativeItem().Text(label).FontColor(c.Muted);
+                    row.AutoItem().Text(Money(amount)).SemiBold();
+                });
+                if (project.Discount > 0)
+                {
+                    Total("Subtotale", gross);
+                    Total("Sconto", net - gross);
+                }
+                if (vat > 0)
+                {
+                    Total("Imponibile", net);
+                    Total($"IVA {settings.VatPercent.ToString("0.##", Italian)}%", vat);
+                }
+                totals.Item().PaddingTop(5).BorderTop(1).BorderColor(c.Primary).PaddingTop(7).Row(row =>
+                {
+                    row.RelativeItem().AlignMiddle().Text("Totale").FontFamily(Display).ExtraBold().FontSize(12);
+                    row.AutoItem().Text(Money(net + vat)).FontFamily(Display).ExtraBold().FontSize(15);
+                });
+            });
+        });
+
+        var later = project.ProjectFeatures.Where(pf => pf.Priority == FeaturePriority.Wont).Select(pf => pf.Feature?.Name).ToList();
+        if (later.Count > 0)
+            column.Item().ShowEntire().Column(item =>
+            {
+                item.Item().Element(e => Heading(e, "Non compreso, rimandato a dopo"));
+                item.Item().Text(string.Join(" · ", later)).FontColor(c.Muted);
+            });
+        if (project.Constraints.Count > 0)
+            column.Item().ShowEntire().Element(e => Constraints(e, project, c));
+
+        var terms = new[]
+        {
+            $"Preventivo valido {(settings.QuoteValidityDays == 1 ? "1 giorno" : $"{settings.QuoteValidityDays} giorni")}, fino al {expiry.ToString("d MMMM yyyy", Italian)}.",
+            project.EstimatedDays > 0 ? $"Tempo di lavoro stimato: {(project.EstimatedDays == 1 ? "1 giorno" : $"{project.EstimatedDays} giorni")}." : null,
+            project.PaymentMode == null ? null : $"Pagamento: {Labels.For(project.PaymentMode).ToLower(Italian)}.",
+            vat > 0 ? null : "Importi al netto di IVA, se dovuta.",
+            settings.QuoteTerms?.Trim()
+        };
+        column.Item().Column(item =>
+        {
+            item.Item().EnsureSpace(80).Element(e => Heading(e, "Condizioni"));
+            foreach (var term in terms.Where(term => !string.IsNullOrWhiteSpace(term)))
+                item.Item().PaddingBottom(3).Text(term);
+        });
+        column.Item().ShowEntire().Element(e => Card(e, c)).Column(item =>
+        {
+            item.Item().Text("Per accettazione").FontFamily(Display).Bold().FontSize(11.5f);
+            item.Item().PaddingTop(34).Row(row =>
+            {
+                row.Spacing(24);
+                row.RelativeItem(2).BorderTop(0.75f).BorderColor(c.Secondary).PaddingTop(5).Text("Data").FontSize(8.5f).FontColor(c.Muted);
+                row.RelativeItem(4).BorderTop(0.75f).BorderColor(c.Secondary).PaddingTop(5).Text("Firma del cliente").FontSize(8.5f).FontColor(c.Muted);
+            });
+        });
+    }
+
+    // Amounts are printed to the cent: the largest line takes the difference, so the column adds up.
+    private static List<PriceLine> Rounded(List<PriceLine> lines)
+    {
+        static decimal Cents(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        var rounded = lines.Select(line => line with { Price = Cents(line.Price) }).ToList();
+        var difference = Cents(lines.Sum(line => line.Price)) - rounded.Sum(line => line.Price);
+        if (difference != 0)
+        {
+            var largest = rounded.IndexOf(rounded.MaxBy(line => line.Price)!);
+            rounded[largest] = rounded[largest] with { Price = rounded[largest].Price + difference };
+        }
+        return rounded;
+    }
+
+    // ---- Recap
+
+    private static void RecapContent(ColumnDescriptor column, Project project, Palette c)
+    {
+        var sections = PlanSummary.ForClient(project);
+        if (sections.Count == 0)
+            column.Item().Text("Ancora nulla da riepilogare.").FontColor(c.Muted);
+        foreach (var section in sections)
+            column.Item().Column(item =>
+            {
+                item.Item().EnsureSpace(70).Element(e => Heading(e, section.Title));
+                foreach (var line in section.Lines)
+                    item.Item().ShowEntire().BorderTop(0.75f).BorderColor(c.Border).PaddingVertical(6).Column(text =>
+                    {
+                        text.Item().Text(line.Name).SemiBold();
+                        if (line.Text.Length > 0)
+                            text.Item().Text(line.Text).FontSize(8.5f).FontColor(c.Muted);
+                    });
+            });
+    }
+
+    private static void Cover(IContainer container, string title, Project project, AppSettings settings, Palette c)
     {
         container.Background(c.Primary).Layers(layers =>
         {
@@ -111,7 +270,7 @@ public class PdfService
                         brand.Item().Text("La tecnologia, resa utile.").FontSize(8.5f).FontColor("#C9CBD1");
                     });
                 });
-                column.Item().PaddingTop(26).Text("Brief di progetto").SemiBold().FontSize(10).FontColor(c.Accent);
+                column.Item().PaddingTop(26).Text(title).SemiBold().FontSize(10).FontColor(c.Accent);
                 column.Item().PaddingTop(4).PaddingRight(150).Text(project.Title).FontFamily(Display).ExtraBold().FontSize(25).LineHeight(1.15f).FontColor(Colors.White);
                 column.Item().PaddingTop(7).PaddingRight(150).Text($"{project.Client?.CompanyName ?? "Cliente non indicato"} · {DateTime.Now.ToString("d MMMM yyyy", Italian)}").FontSize(10).FontColor("#C9CBD1");
             });
@@ -133,25 +292,15 @@ public class PdfService
         container.Row(row =>
         {
             row.Spacing(14);
-            row.RelativeItem(3).Element(e => Card(e, c)).Table(table =>
-            {
-                table.ColumnsDefinition(columns => { columns.ConstantColumn(66); columns.RelativeColumn(); });
-                void Line(string label, string? value)
-                {
-                    if (string.IsNullOrWhiteSpace(value)) return;
-                    table.Cell().PaddingVertical(2.5f).Text(label).FontColor(c.Muted);
-                    table.Cell().PaddingVertical(2.5f).Text(value).SemiBold();
-                }
-                Line("Cliente", project.Client?.CompanyName ?? "Non indicato");
-                Line("Referente", project.Client?.ContactName);
-                Line("Email", project.Client?.Email);
-                Line("Telefono", project.Client?.Phone);
-                Line("Settore", project.Client?.Sector);
-                Line("Tipo", Labels.For(project.ProjectType));
-                Line("Stato", Labels.For(project.Status));
-                if (project.PaymentMode != null)
-                    Line("Pagamento", Labels.For(project.PaymentMode));
-            });
+            row.RelativeItem(3).Element(e => InfoCard(e, c,
+                ("Cliente", project.Client?.CompanyName ?? "Non indicato"),
+                ("Referente", project.Client?.ContactName),
+                ("Email", project.Client?.Email),
+                ("Telefono", project.Client?.Phone),
+                ("Settore", project.Client?.Sector),
+                ("Tipo", Labels.For(project.ProjectType)),
+                ("Stato", Labels.For(project.Status)),
+                ("Pagamento", project.PaymentMode == null ? null : Labels.For(project.PaymentMode))));
 
             row.RelativeItem(2).Background(c.Primary).CornerRadius(12).Padding(18).Column(column =>
             {
@@ -175,6 +324,17 @@ public class PdfService
             });
         });
     }
+
+    private static void InfoCard(IContainer container, Palette c, params (string Label, string? Value)[] lines)
+        => Card(container, c).Table(table =>
+        {
+            table.ColumnsDefinition(columns => { columns.ConstantColumn(66); columns.RelativeColumn(); });
+            foreach (var (label, value) in lines.Where(line => !string.IsNullOrWhiteSpace(line.Value)))
+            {
+                table.Cell().PaddingVertical(2.5f).Text(label).FontColor(c.Muted);
+                table.Cell().PaddingVertical(2.5f).Text(value!).SemiBold();
+            }
+        });
 
     private static void Features(IContainer container, Project project, Palette c)
     {
@@ -310,7 +470,7 @@ public class PdfService
     private static IContainer Card(IContainer container, Palette c)
         => container.Background(Colors.White).Border(0.75f).BorderColor(c.Border).CornerRadius(12).Padding(16);
 
-    private static string Money(decimal value) => "€" + value.ToString("N2", Italian);
+    private static string Money(decimal value) => (value < 0 ? "-€" : "€") + Math.Abs(value).ToString("N2", Italian);
 
     private static string Monogram(string accent, string primary) => $"""
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 125"><g fill-rule="evenodd">

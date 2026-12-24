@@ -103,6 +103,20 @@
                             </WrapPanel>
                         </StackPanel>
                     </ContentControl>
+
+                    <ContentControl Style="{StaticResource Bezel}" Padding="20,20,20,18" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Preventivi" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Dati stampati nel PDF del preventivo" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,16"/>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel><TextBlock Text="IVA (%)" Style="{StaticResource FieldLabel}"/><TextBox x:Name="VatBox" ui:Ui.Placeholder="Non aggiunta" AutomationProperties.Name="IVA (%)" Style="{StaticResource NumberBox}"/></StackPanel>
+                                <StackPanel Grid.Column="2"><TextBlock Text="Validità (giorni)" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ValidityBox" AutomationProperties.Name="Validità (giorni)" Style="{StaticResource NumberBox}"/></StackPanel>
+                            </Grid>
+                            <TextBlock Text="Condizioni" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TermsBox" Style="{StaticResource NoteBox}" MaxLength="1500" ui:Ui.Placeholder="Es. acconto, revisioni comprese, IBAN" AutomationProperties.Name="Condizioni del preventivo"/>
+                        </StackPanel>
+                    </ContentControl>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

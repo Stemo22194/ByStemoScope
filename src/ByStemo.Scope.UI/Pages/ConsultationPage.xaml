@@ -11,6 +11,19 @@
             <sys:String>Could</sys:String>
             <sys:String>Wont</sys:String>
         </x:Array>
+        <DataTemplate x:Key="NoteRow">
+            <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,10">
+                <StackPanel>
+                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" FontWeight="Medium" MaxLength="500" AutomationProperties.Name="Testo dell'appunto"/>
+                    <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-trash}" ToolTip="Elimina appunto" AutomationProperties.Name="Elimina appunto" Click="NoteRemove_Click"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="6,0,4,0" Content="Da chiarire" Visibility="{Binding ReopenVisibility}" Click="NoteReopen_Click"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="6,0,4,0" ui:Ui.Icon="{StaticResource icon-check}" Content="Deciso" Visibility="{Binding DecideVisibility}" Click="NoteDecide_Click"/>
+                        <TextBlock Text="{Binding Source}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" Margin="1,0,0,0"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
     </Page.Resources>
 
     <Grid>
@@ -62,14 +75,115 @@
         </Grid>
 
         <!-- Sections -->
-        <Border Grid.Row="1" Grid.ColumnSpan="3" HorizontalAlignment="Left" Margin="6,0,6,12" Padding="4" CornerRadius="21"
+        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="6,0,6,12">
+        <!-- The quick line keeps the width of the column below it -->
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="0.001*"/><ColumnDefinition Width="*" MaxWidth="350"/></Grid.ColumnDefinitions>
+        <Border Padding="4" CornerRadius="21"
                 Background="{DynamicResource color-surface}" BorderBrush="{DynamicResource color-border}" BorderThickness="1">
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="FeaturesTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Funzionalità" IsChecked="True" Checked="Section_Changed"/>
                 <RadioButton x:Name="QuestionsTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Domande guida" Checked="Section_Changed"/>
                 <RadioButton x:Name="PagesTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Pagine e appunti" Checked="Section_Changed"/>
+                <RadioButton x:Name="SummaryTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Riepilogo" Checked="Section_Changed"
+                             ToolTip="Da rileggere con il cliente: senza prezzi, budget e note riservate"/>
             </StackPanel>
         </Border>
+
+        <!-- Quick line: adds a feature or stores a note from any section -->
+        <TextBox x:Name="QuickBox" Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" MaxLength="500"
+                 ui:Ui.Icon="{StaticResource icon-plus}" ui:Ui.Placeholder="Cattura rapida (Ctrl+K)" AutomationProperties.Name="Cattura rapida"
+                 ToolTip="Scrivi quello che chiede il cliente e premi Invio" ToolTipService.Placement="Top"
+                 TextChanged="Quick_Changed" PreviewKeyDown="Quick_KeyDown" LostKeyboardFocus="Quick_LostFocus"/>
+        <Popup x:Name="QuickPopup" PlacementTarget="{Binding ElementName=QuickBox}" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" StaysOpen="True">
+            <Border MinWidth="{Binding ActualWidth, ElementName=QuickBox}" MaxWidth="460" Padding="6" CornerRadius="14" Background="{DynamicResource color-surface}"
+                    BorderBrush="{DynamicResource color-border-strong}" BorderThickness="1">
+                <StackPanel>
+                    <ListBox x:Name="QuickList" Style="{StaticResource PlanList}" AutomationProperties.Name="Cosa fare con il testo" PreviewMouseLeftButtonDown="Quick_Pick">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource PlanRow}"><Setter Property="Focusable" Value="False"/></Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource MutedText}" FontSize="12" Margin="16,1,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <DockPanel x:Name="QuickResult" Margin="10,4,4,4">
+                        <Button x:Name="QuickUndo" DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="14,0,0,0" Focusable="False" Content="Annulla" Click="QuickUndo_Click"/>
+                        <TextBlock x:Name="QuickResultText" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource color-text}" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+        </Grid>
+
+        <!-- Summary to read with the client -->
+        <Grid x:Name="SummaryPanel" Grid.Row="2" Grid.ColumnSpan="3" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <ContentControl Style="{StaticResource Bezel}" Padding="0,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="20,14,14,14">
+                        <TextBlock x:Name="OpenTitle" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="NoOpenPoints" Text="Nessun punto aperto." Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                        <ItemsControl x:Name="OpenNotes" ItemTemplate="{StaticResource NoteRow}" Focusable="False"/>
+                        <ItemsControl x:Name="OpenPoints" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="12,0,4,0" VerticalAlignment="Center" Content="{Binding Action}" Click="OpenPoint_Click"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Source}" Style="{StaticResource OptionalLine}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel x:Name="DecidedSection" Margin="0,18,0,0">
+                            <TextBlock Text="Deciso insieme" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <ItemsControl x:Name="DecidedNotes" ItemTemplate="{StaticResource NoteRow}" Focusable="False"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NotesSection" Margin="0,18,0,0">
+                            <TextBlock Text="Appunti" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <ItemsControl x:Name="PlainNotes" ItemTemplate="{StaticResource NoteRow}" Focusable="False"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </ContentControl>
+            <ContentControl Grid.Column="2" Style="{StaticResource Bezel}" Padding="0,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="20,14,14,14">
+                        <TextBlock x:Name="NothingAgreed" Text="Nessuna funzionalità scelta." Style="{StaticResource MutedText}"/>
+                        <ItemsControl x:Name="AgreedSections" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,18">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,9">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Text}" Style="{StaticResource OptionalLine}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </ContentControl>
+        </Grid>
 
         <!-- Guided questions -->
         <ContentControl x:Name="QuestionsPanel" Grid.Row="2" Style="{StaticResource Bezel}" Padding="12,14,6,8" Visibility="Collapsed">
@@ -307,8 +421,10 @@
                     <TextBlock x:Name="EstimateTotalText" Style="{StaticResource FigureText}" FontSize="32"/>
                     <TextBlock x:Name="EstimateMetaText" FontSize="13" Foreground="{StaticResource color-inverse-muted}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                        <Button Style="{StaticResource AccentButton}" ui:Ui.Icon="{StaticResource icon-file}" Content="Brief PDF" ToolTip="Genera il brief PDF" Click="GenerateBrief_Click"/>
-                        <Button Style="{StaticResource AccentButton}" ui:Ui.Icon="{StaticResource icon-eye}" Content="Vista cliente" Margin="8,0,0,0" Click="ClientView_Click"/>
+                        <Button x:Name="DocumentButton" Style="{StaticResource SplitPart}" ui:Ui.Corner="20,4,4,20" ui:Ui.Icon="{StaticResource icon-file}" ToolTip="Genera il PDF" Click="GenerateDocument_Click"/>
+                        <Button x:Name="DocumentMenuButton" Style="{StaticResource SplitPart}" ui:Ui.Corner="4,20,20,4" ui:Ui.Icon="{StaticResource icon-chevron}" Padding="8,0,10,0" Margin="2,0,0,0"
+                                ToolTip="Scegli il documento" AutomationProperties.Name="Scegli il documento" Click="DocumentMenu_Click"/>
+                        <Button Style="{StaticResource AccentButton}" ui:Ui.Icon="{StaticResource icon-eye}" Content="Vista cliente" Padding="13,0" Margin="8,0,0,0" Click="ClientView_Click"/>
                     </StackPanel>
                 </StackPanel>
             </ContentControl>
