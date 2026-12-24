@@ -55,19 +55,24 @@
                     <ContentControl Style="{StaticResource Bezel}" Padding="24,20,24,8">
                         <StackPanel>
                             <TextBlock Text="Email" Style="{StaticResource CardTitle}"/>
-                            <TextBlock Text="Server per l'invio delle proposte" Style="{StaticResource MutedText}" Margin="0,2,0,16"/>
+                            <TextBlock Text="Invio dei preventivi al cliente con il tuo Mailflare" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,16"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Host SMTP" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmtpHostBox" AutomationProperties.Name="Host SMTP"/></StackPanel>
-                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14"><TextBlock Text="Porta" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmtpPortBox" AutomationProperties.Name="Porta" Style="{StaticResource NumberBox}"/></StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Utente" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmtpUserBox" AutomationProperties.Name="Utente"/></StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
-                                    <TextBlock Text="Password" Style="{StaticResource FieldLabel}"/>
-                                    <PasswordBox x:Name="SmtpPasswordBox" AutomationProperties.Name="Password"/>
-                                </StackPanel>
-                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Mittente" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmtpFromBox" AutomationProperties.Name="Mittente"/></StackPanel>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Indirizzo di Mailflare" Style="{StaticResource FieldLabel}"/><TextBox x:Name="MailUrlBox" ui:Ui.Placeholder="mail.tuodominio.it" AutomationProperties.Name="Indirizzo di Mailflare"/></StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14"><TextBlock Text="Chiave API" Style="{StaticResource FieldLabel}"/><PasswordBox x:Name="MailKeyBox" AutomationProperties.Name="Chiave API" ToolTip="Chiave personale con il permesso send, da Settings → API keys"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Mittente" Style="{StaticResource FieldLabel}"/><TextBox x:Name="MailFromBox" ui:Ui.Placeholder="nome@tuodominio.it" AutomationProperties.Name="Mittente"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14"><TextBlock Text="Casella" Style="{StaticResource FieldLabel}"/><TextBox x:Name="MailboxBox" ui:Ui.Placeholder="ID o link della casella" AutomationProperties.Name="Casella" ToolTip="Apri la casella nelle impostazioni di Mailflare e incolla qui il link della pagina"/></StackPanel>
                             </Grid>
+                            <TextBlock Text="Oggetto" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="MailSubjectBox" MaxLength="200" AutomationProperties.Name="Oggetto dell'email" Margin="0,0,0,14"/>
+                            <TextBlock Text="Messaggio" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="MailTextBox" Style="{StaticResource NoteBox}" Height="172" MaxLength="4000" AutomationProperties.Name="Messaggio dell'email"/>
+                            <TextBlock Text="Si compilano da soli: {contatto}, {azienda}, {progetto}, {scadenza}, {studio}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="1,7,0,14"/>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button x:Name="MailTestButton" Style="{StaticResource SecondaryButton}" ui:Ui.Icon="{StaticResource icon-send}" Content="Invia una prova" ToolTip="Spedisce un'email al tuo stesso mittente" Click="MailTest_Click"/>
+                                <TextBlock x:Name="MailTestStatus" Style="{StaticResource MutedText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.LiveSetting="Polite"/>
+                            </DockPanel>
                         </StackPanel>
                     </ContentControl>
                 </StackPanel>

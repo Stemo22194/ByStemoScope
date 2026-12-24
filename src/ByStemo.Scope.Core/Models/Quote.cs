@@ -14,6 +14,8 @@ public class Quote
     public QuoteStatus Status { get; set; } = QuoteStatus.Draft;
     public string? PdfPath { get; set; }
     public DateTime? SentAt { get; set; }
+    /// <summary>The address it was sent to.</summary>
+    public string? SentTo { get; set; }
     public DateTime? OpenedAt { get; set; }
     public DateTime? RespondedAt { get; set; }
     public string? Notes { get; set; }

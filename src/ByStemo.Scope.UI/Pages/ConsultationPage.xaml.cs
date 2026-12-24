@@ -108,6 +108,7 @@ public ConsultationPage(Client client)
         Unloaded += (sender, e) =>
         {
             if (_window != null) _window.Closing -= SavePending;
+            _sendCountdown?.Cancel();
             SavePending(sender, e);
         };
     }
@@ -133,6 +134,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
 
             await LoadFeaturesAsync();
             LoadPlan();
+            await ShowLastSentAsync();
         }
         catch (Exception ex)
         {

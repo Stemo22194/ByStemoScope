@@ -61,7 +61,7 @@
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-eye}" ToolTip="Apri il PDF" AutomationProperties.Name="Apri il PDF" Click="OpenDocument_Click"/>
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" Width="120"/>
-                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     </DockPanel>
                                 </Border>
                             </DataTemplate>

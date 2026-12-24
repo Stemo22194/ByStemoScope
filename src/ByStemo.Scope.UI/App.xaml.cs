@@ -60,6 +60,7 @@ public partial class App : Application
             services.AddSingleton<IEstimationService, EstimationService>();
             services.AddSingleton<ISentimentService, SentimentService>();
             services.AddSingleton<PdfService>();
+            services.AddSingleton<MailService>();
 
             services.AddSingleton(_ => SettingsStore.Load(dbInit, dbPath));
 

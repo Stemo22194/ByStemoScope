@@ -127,7 +127,8 @@ public record DocumentItem(Quote Quote)
 {
     public string Title => $"{Labels.For(Quote.Kind)} v{Quote.Version}";
     public string Detail => $"{Quote.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}"
-        + (Quote.Kind == DocumentKind.Recap ? string.Empty : $" · {UIHelpers.FormatCurrency(Quote.FinalCost ?? 0m)}");
+        + (Quote.Kind == DocumentKind.Recap ? string.Empty : $" · {UIHelpers.FormatCurrency(Quote.FinalCost ?? 0m)}")
+        + (Quote.SentAt is { } sent ? $" · inviato il {sent.ToLocalTime():dd/MM/yyyy HH:mm} a {Quote.SentTo}" : string.Empty);
 }
 
 public class ConstraintItem

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
 using ByStemo.Scope.Core.Models;
 using ByStemo.Scope.Data;
+using ByStemo.Scope.Services;
 using Microsoft.Win32;
 using Serilog;
 
@@ -47,11 +48,13 @@ public partial class SettingsPage : Page
         ValidityBox.Text = _settings.QuoteValidityDays.ToString();
         TermsBox.Text = _settings.QuoteTerms ?? string.Empty;
 
-        SmtpHostBox.Text = _settings.SmtpHost ?? string.Empty;
-        SmtpPortBox.Text = _settings.SmtpPort.ToString();
-        SmtpUserBox.Text = _settings.SmtpUser ?? string.Empty;
-        SmtpFromBox.Text = _settings.SmtpFrom ?? string.Empty;
-        SmtpPasswordBox.Password = _settings.SmtpPassword ?? string.Empty;
+        MailUrlBox.Text = _settings.MailflareUrl ?? string.Empty;
+        MailKeyBox.Password = _settings.MailflareKey ?? string.Empty;
+        MailFromBox.Text = _settings.MailFrom ?? string.Empty;
+        MailboxBox.Text = _settings.MailflareMailbox ?? string.Empty;
+        MailSubjectBox.Text = _settings.MailSubject;
+        MailTextBox.Text = _settings.MailText;
+        MailTestStatus.Text = string.Empty;
 
         BackupDaysBox.Text = _settings.BackupFrequencyDays.ToString();
         BackupCountBox.Text = _settings.BackupRetentionCount.ToString();
@@ -74,10 +77,16 @@ public partial class SettingsPage : Page
             !decimal.TryParse(string.IsNullOrWhiteSpace(VatBox.Text) ? "0" : VatBox.Text, out var vat) || vat < 0 || vat > 100 ||
             !int.TryParse(ValidityBox.Text, out var validity) || validity < 1 || validity > 365 ||
             !int.TryParse(BackupDaysBox.Text, out var backupDays) || backupDays < 1 || backupDays > 365 ||
-            !int.TryParse(BackupCountBox.Text, out var backupCount) || backupCount < 1 || backupCount > 100 ||
-            !int.TryParse(SmtpPortBox.Text, out var port) || port < 1 || port > 65535)
+            !int.TryParse(BackupCountBox.Text, out var backupCount) || backupCount < 1 || backupCount > 100)
         {
             SaveStatus.Text = "Controlla i valori numerici inseriti.";
+            SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-danger");
+            return;
+        }
+
+        if (MailProblem() is { } problem)
+        {
+            SaveStatus.Text = problem;
             SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-danger");
             return;
         }
@@ -114,11 +123,7 @@ public partial class SettingsPage : Page
         _settings.QuoteValidityDays = validity;
         _settings.QuoteTerms = TermsBox.Text.Trim();
 
-        _settings.SmtpHost = SmtpHostBox.Text.Trim();
-        _settings.SmtpPort = port;
-        _settings.SmtpUser = SmtpUserBox.Text.Trim();
-        _settings.SmtpFrom = SmtpFromBox.Text.Trim();
-        _settings.SmtpPassword = SmtpPasswordBox.Password;
+        ReadMail(_settings);
 
         try
         {
@@ -135,6 +140,62 @@ public partial class SettingsPage : Page
         ShowLastBackup();
         SaveStatus.Text = "Impostazioni salvate.";
         SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-success");
+    }
+
+    // Empty fields are fine: email is optional.
+    private string? MailProblem()
+    {
+        if (!string.IsNullOrWhiteSpace(MailUrlBox.Text) && MailService.ServerAddress(MailUrlBox.Text) == null)
+            return "L'indirizzo di Mailflare non è valido: deve iniziare con https://.";
+        if (!string.IsNullOrWhiteSpace(MailFromBox.Text) && !MailService.IsEmail(MailFromBox.Text.Trim()))
+            return "Il mittente non è un indirizzo email valido.";
+        return null;
+    }
+
+    private void ReadMail(AppSettings settings)
+    {
+        settings.MailflareUrl = MailUrlBox.Text.Trim();
+        settings.MailflareKey = MailKeyBox.Password.Trim();
+        settings.MailFrom = MailFromBox.Text.Trim();
+        settings.MailflareMailbox = MailboxBox.Text.Trim();
+        settings.MailSubject = string.IsNullOrWhiteSpace(MailSubjectBox.Text) ? AppSettings.DefaultMailSubject : MailSubjectBox.Text.Trim();
+        settings.MailText = string.IsNullOrWhiteSpace(MailTextBox.Text) ? AppSettings.DefaultMailText : MailTextBox.Text.Trim();
+    }
+
+    // Uses what is written in the fields, saved or not.
+    private async void MailTest_Click(object sender, RoutedEventArgs e)
+    {
+        void Show(string text, string color)
+        {
+            MailTestStatus.Text = text;
+            MailTestStatus.SetResourceReference(TextBlock.ForegroundProperty, color);
+        }
+
+        var settings = new AppSettings();
+        ReadMail(settings);
+        if (MailProblem() != null || !MailService.IsConfigured(settings))
+        {
+            Show(MailProblem() ?? "Compila indirizzo, chiave, mittente e casella.", "color-danger");
+            return;
+        }
+
+        MailTestButton.IsEnabled = false;
+        Show("Invio in corso…", "color-text-muted");
+        try
+        {
+            await App.Services.GetRequiredService<MailService>().SendAsync(settings, settings.MailFrom!,
+                "Prova di ByStemo Scope", "Il collegamento funziona: da qui puoi inviare i preventivi ai clienti.");
+            Show($"Prova inviata a {settings.MailFrom}. Ricordati di salvare.", "color-success");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Email di prova non inviata");
+            Show(ex is MailException ? ex.Message : "Invio non riuscito. Riprova.", "color-danger");
+        }
+        finally
+        {
+            MailTestButton.IsEnabled = true;
+        }
     }
 
     private void ShowLastBackup()

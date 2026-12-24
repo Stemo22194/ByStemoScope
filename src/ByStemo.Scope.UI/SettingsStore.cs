@@ -10,7 +10,7 @@ using Serilog;
 namespace ByStemo.Scope.UI;
 
 /// <summary>
-/// Persists the settings in the database's Settings table. The SMTP password is
+/// Persists the settings in the database's Settings table. The Mailflare key is
 /// encrypted with Windows DPAPI, so only the current Windows user can read it.
 /// </summary>
 public static class SettingsStore
@@ -33,7 +33,7 @@ public static class SettingsStore
         }
 
         settings ??= new AppSettings();
-        settings.SmtpPassword = Unprotect(settings.SmtpPassword);
+        settings.MailflareKey = Unprotect(settings.MailflareKey);
         settings.DatabasePath = databasePath;
         return settings;
     }
@@ -48,9 +48,9 @@ public static class SettingsStore
 
     public static void Save(DatabaseInitializer db, AppSettings settings)
     {
-        // Work on a copy: the live object keeps the readable password.
+        // Work on a copy: the live object keeps the readable key.
         var copy = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
-        copy.SmtpPassword = Protect(copy.SmtpPassword);
+        copy.MailflareKey = Protect(copy.MailflareKey);
         copy.DatabasePath = string.Empty;
 
         using var conn = db.CreateConnection();
@@ -73,7 +73,7 @@ public static class SettingsStore
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
-            Log.Warning(ex, "Password SMTP non leggibile da questo utente Windows");
+            Log.Warning(ex, "Chiave di Mailflare non leggibile da questo utente Windows");
             return null;
         }
     }

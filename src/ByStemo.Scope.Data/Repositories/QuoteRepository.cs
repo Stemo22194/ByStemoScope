@@ -20,13 +20,22 @@ public class QuoteRepository
     public async Task InsertAsync(Quote quote)
     {
         using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(
+        quote.Id = await conn.ExecuteScalarAsync<int>(
             @"INSERT INTO Quotes (ProjectId, Kind, Version, TotalDays, TotalCost, Discount, FinalCost, Status, PdfPath, Notes)
-              VALUES (@ProjectId, @Kind, @Version, @TotalDays, @TotalCost, @Discount, @FinalCost, @Status, @PdfPath, @Notes)",
+              VALUES (@ProjectId, @Kind, @Version, @TotalDays, @TotalCost, @Discount, @FinalCost, @Status, @PdfPath, @Notes);
+              SELECT last_insert_rowid();",
             new
             {
                 quote.ProjectId, Kind = quote.Kind.ToString(), quote.Version, quote.TotalDays, quote.TotalCost, quote.Discount, quote.FinalCost,
                 Status = quote.Status.ToString(), quote.PdfPath, quote.Notes
             });
+    }
+
+    public async Task MarkSentAsync(int id, string to)
+    {
+        using var conn = _db.CreateConnection();
+        await conn.ExecuteAsync(
+            "UPDATE Quotes SET SentAt = datetime('now'), SentTo = @To, Status = @Status WHERE Id = @Id",
+            new { Id = id, To = to, Status = QuoteStatus.Sent.ToString() });
     }
 }

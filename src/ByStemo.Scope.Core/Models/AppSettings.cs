@@ -31,12 +31,17 @@ public class AppSettings
     /// <summary>The document the consultation page offers first.</summary>
     public DocumentKind PreferredDocument { get; set; }
 
-    // Email
-    public string? SmtpHost { get; set; }
-    public int SmtpPort { get; set; } = 587;
-    public string? SmtpUser { get; set; }
-    public string? SmtpPassword { get; set; }
-    public string? SmtpFrom { get; set; }
+    // Email, sent through the user's own Mailflare
+    public string? MailflareUrl { get; set; }
+    public string? MailflareKey { get; set; }
+    public string? MailflareMailbox { get; set; }
+    public string? MailFrom { get; set; }
+    public string MailSubject { get; set; } = DefaultMailSubject;
+    public string MailText { get; set; } = DefaultMailText;
+
+    public const string DefaultMailSubject = "Preventivo: {progetto}";
+    public const string DefaultMailText =
+        "Buongiorno {contatto},\n\ngrazie per l'incontro. In allegato trova il preventivo \"{progetto}\", valido fino al {scadenza}.\n\nPer qualsiasi domanda può rispondere a questa email.\n\nA presto,\n{studio}";
 
     // General
     public string DatabasePath { get; set; } = "";

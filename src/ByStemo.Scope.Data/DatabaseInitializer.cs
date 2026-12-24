@@ -179,6 +179,8 @@ CREATE INDEX IF NOT EXISTS idx_sentiment_project ON SentimentLogs(ProjectId);
         // Until then every stored document was a brief.
         if (!ColumnsOf("Quotes").Contains("Kind"))
             missing.Add("ALTER TABLE Quotes ADD COLUMN Kind TEXT NOT NULL DEFAULT 'Brief';");
+        if (!ColumnsOf("Quotes").Contains("SentTo"))
+            missing.Add("ALTER TABLE Quotes ADD COLUMN SentTo TEXT;");
         if (missing.Count == 0)
             return;
 

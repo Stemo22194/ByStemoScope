@@ -426,6 +426,12 @@
                                 ToolTip="Scegli il documento" AutomationProperties.Name="Scegli il documento" Click="DocumentMenu_Click"/>
                         <Button Style="{StaticResource AccentButton}" ui:Ui.Icon="{StaticResource icon-eye}" Content="Vista cliente" Padding="13,0" Margin="8,0,0,0" Click="ClientView_Click"/>
                     </StackPanel>
+                    <Button x:Name="SendButton" Style="{StaticResource AccentButton}" ui:Ui.Icon="{StaticResource icon-send}" Content="Invia preventivo" Margin="0,8,0,0"
+                            ToolTip="Crea il preventivo e lo spedisce al cliente via email" Click="SendQuote_Click"/>
+                    <!-- Its own background keeps the text readable over the stripes -->
+                    <Border Background="{DynamicResource color-surface-inverse}" CornerRadius="12" Padding="12,8" Margin="0,8,0,0" Visibility="{Binding Visibility, ElementName=SendHint}">
+                        <TextBlock x:Name="SendHint" FontSize="13" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                    </Border>
                 </StackPanel>
             </ContentControl>
 
