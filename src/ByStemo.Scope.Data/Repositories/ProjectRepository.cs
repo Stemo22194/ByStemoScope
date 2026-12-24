@@ -39,6 +39,11 @@ public class ProjectRepository
         var constraints = await conn.QueryAsync<ProjectConstraint>("SELECT * FROM ProjectConstraints WHERE ProjectId = @Id", new { Id = id });
         project.Constraints.AddRange(constraints);
 
+        project.Pages = await ReadPagesAsync(conn, id, null);
+        foreach (var (key, answer) in await conn.QueryAsync<(string, string)>(
+            "SELECT QuestionKey, Answer FROM ProjectAnswers WHERE ProjectId = @Id", new { Id = id }))
+            project.Answers[key] = answer;
+
         var scenarioRows = await conn.QueryAsync<(int Id, int ProjectId, string Name, string FeatureIds, int? EstimatedDays, double? EstimatedCost, string CreatedAt)>(
             "SELECT Id, ProjectId, Name, FeatureIds, EstimatedDays, EstimatedCost, CreatedAt FROM Scenarios WHERE ProjectId = @Id", new { Id = id });
         foreach (var row in scenarioRows)
@@ -98,6 +103,43 @@ public class ProjectRepository
         });
     }
 
+    /// <summary>Replaces pages, notes and answers of a project in one go.</summary>
+    public async Task SavePlanAsync(int projectId, IReadOnlyList<ProjectPage> pages, IReadOnlyDictionary<string, string> answers)
+    {
+        using var conn = _db.CreateConnection();
+        using var transaction = conn.BeginTransaction();
+        await WritePagesAsync(conn, projectId, pages, transaction);
+        await conn.ExecuteAsync("DELETE FROM ProjectAnswers WHERE ProjectId = @projectId", new { projectId }, transaction);
+        await conn.ExecuteAsync("INSERT INTO ProjectAnswers (ProjectId, QuestionKey, Answer) VALUES (@projectId, @Key, @Value)",
+            answers.Select(answer => new { projectId, answer.Key, answer.Value }), transaction);
+        transaction.Commit();
+    }
+
+    private static async Task<List<ProjectPage>> ReadPagesAsync(SqliteConnection conn, int projectId, SqliteTransaction? transaction)
+        => (await conn.QueryAsync<(string Name, string? Notes, bool ToClarify, string FeatureIds)>(
+                "SELECT Name, Notes, ToClarify, FeatureIds FROM ProjectPages WHERE ProjectId = @projectId ORDER BY SortOrder",
+                new { projectId }, transaction))
+            .Select(row => new ProjectPage
+            {
+                Name = row.Name,
+                Notes = row.Notes,
+                ToClarify = row.ToClarify,
+                FeatureIds = JsonSerializer.Deserialize<List<int>>(row.FeatureIds) ?? new()
+            }).ToList();
+
+    private static async Task WritePagesAsync(SqliteConnection conn, int projectId, IEnumerable<ProjectPage> pages, SqliteTransaction transaction)
+    {
+        await conn.ExecuteAsync("DELETE FROM ProjectPages WHERE ProjectId = @projectId", new { projectId }, transaction);
+        await conn.ExecuteAsync(
+            @"INSERT INTO ProjectPages (ProjectId, Name, Notes, ToClarify, FeatureIds, SortOrder)
+              VALUES (@projectId, @Name, @Notes, @ToClarify, @FeatureIds, @SortOrder)",
+            pages.Select((page, index) => new
+            {
+                projectId, page.Name, page.Notes, page.ToClarify,
+                FeatureIds = JsonSerializer.Serialize(page.FeatureIds), SortOrder = index
+            }), transaction);
+    }
+
     public async Task UpdateStatusAsync(int id, ProjectStatus status)
     {
         using var conn = _db.CreateConnection();
@@ -120,6 +162,7 @@ public class ProjectRepository
         var links = (await conn.QueryAsync<(int LinkId, int FeatureId, int? Owner)>(
             "SELECT pf.Id, pf.FeatureId, f.ProjectId FROM ProjectFeatures pf JOIN Features f ON f.Id = pf.FeatureId WHERE pf.ProjectId = @Id",
             new { Id = id }, transaction)).ToList();
+        var copies = new Dictionary<int, int>();
         foreach (var (linkId, featureId, owner) in links)
         {
             // A private feature belongs to one project only, so the copy gets its own.
@@ -130,6 +173,7 @@ public class ProjectRepository
                       SELECT Name, Description, Category, ProjectType, EstimatedDays, BasePrice, IsMandatory, SortOrder, IsActive, @Copy, IsCustom
                       FROM Features WHERE Id = @FeatureId;
                       SELECT last_insert_rowid();", new { Copy = copy, FeatureId = featureId }, transaction);
+            copies[featureId] = target;
             await conn.ExecuteAsync(
                 @"INSERT INTO ProjectFeatures (ProjectId, FeatureId, Priority, CustomDays, CustomPrice, Notes)
                   SELECT @Copy, @Target, Priority, CustomDays, CustomPrice, Notes FROM ProjectFeatures WHERE Id = @LinkId",
@@ -139,6 +183,15 @@ public class ProjectRepository
         await conn.ExecuteAsync(
             @"INSERT INTO ProjectConstraints (ProjectId, ConstraintKey, IsIncluded, Notes)
               SELECT @Copy, ConstraintKey, IsIncluded, Notes FROM ProjectConstraints WHERE ProjectId = @Id",
+            new { Copy = copy, Id = id }, transaction);
+
+        // The pages of the copy must point to its own private features.
+        var pages = await ReadPagesAsync(conn, id, transaction);
+        foreach (var page in pages)
+            page.FeatureIds = page.FeatureIds.Select(featureId => copies.GetValueOrDefault(featureId, featureId)).ToList();
+        await WritePagesAsync(conn, copy, pages, transaction);
+        await conn.ExecuteAsync(
+            "INSERT INTO ProjectAnswers (ProjectId, QuestionKey, Answer) SELECT @Copy, QuestionKey, Answer FROM ProjectAnswers WHERE ProjectId = @Id",
             new { Copy = copy, Id = id }, transaction);
         transaction.Commit();
         return copy;

@@ -41,7 +41,17 @@ public static class BriefArchive
         var folder = Folder(project.Id);
         Directory.CreateDirectory(folder);
         quote.PdfPath = Path.Combine(folder, $"Brief v{quote.Version} - {SafeName(project.Title)}.pdf");
-        await Task.Run(() => pdf.GenerateBrief(project, settings, theme, quote.PdfPath));
+        // Written aside first: a failure must not leave an empty document behind.
+        var draft = quote.PdfPath + ".tmp";
+        try
+        {
+            await Task.Run(() => pdf.GenerateBrief(project, settings, theme, draft));
+            File.Move(draft, quote.PdfPath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(draft);
+        }
         await quotes.InsertAsync(quote);
         return quote;
     }

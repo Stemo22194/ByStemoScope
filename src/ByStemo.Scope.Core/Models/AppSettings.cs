@@ -1,4 +1,4 @@
-namespace ByStemo.Scope.Core.Models;
+﻿namespace ByStemo.Scope.Core.Models;
 
 public class AppSettings
 {
@@ -22,14 +22,6 @@ public class AppSettings
     public decimal DomainCost { get; set; } = 15m;
     public decimal SslCost { get; set; } = 0m;
     public decimal MaintenanceCostYear1 { get; set; } = 300m;
-
-    // Transcription
-    public string SpeechEngine { get; set; } = "Vosk";
-    public string SpeechLanguage { get; set; } = "it-IT";
-    public string? SpeechModelPath { get; set; }
-    public string? MicrophoneDevice { get; set; }
-    public bool SaveAudio { get; set; } = false;
-    public string AudioSavePath { get; set; } = "";
 
     // Email
     public string? SmtpHost { get; set; }

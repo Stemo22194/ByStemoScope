@@ -27,6 +27,12 @@ public class Project
 
     public bool Includes(string constraintKey) => Constraints.Any(c => c.ConstraintKey == constraintKey && c.IsIncluded);
 
+    /// <summary>Pages or screens to design, with the notes taken during the meeting.</summary>
+    public List<ProjectPage> Pages { get; set; } = new();
+
+    /// <summary>Answers to the guided questions, by question key.</summary>
+    public Dictionary<string, string> Answers { get; set; } = new();
+
     public List<Scenario> Scenarios { get; set; } = new();
     public List<Quote> Quotes { get; set; } = new();
 }

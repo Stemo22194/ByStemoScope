@@ -29,6 +29,27 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <ItemsControl x:Name="PlanSections" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,18,0,0">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Text}" Style="{StaticResource OptionalLine}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Text="Note riservate" Style="{StaticResource CardTitle}" Margin="0,18,0,8"/>
                     <TextBlock x:Name="NotesText" TextWrapping="Wrap" LineHeight="22" MaxWidth="620" HorizontalAlignment="Left"/>
                     <TextBlock Text="Brief generati" Style="{StaticResource CardTitle}" Margin="0,22,0,8"/>
@@ -65,13 +86,14 @@
             <ContentControl Style="{StaticResource Bezel}" Padding="22,20,22,8">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="Cliente" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="ClientText" Grid.Row="0" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <TextBlock Grid.Row="1" Text="Tipo progetto" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="TypeText" Grid.Row="1" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <TextBlock Grid.Row="2" Text="Stato" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,0,12"/>
                     <ComboBox x:Name="StatusCombo" Grid.Row="2" Grid.Column="1" MinHeight="36" Margin="-1,0,0,12" ItemTemplate="{StaticResource StatusOption}"
                               AutomationProperties.Name="Stato" SelectionChanged="Status_Changed"/>
                     <TextBlock Grid.Row="5" Text="Pagamento" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="PaymentText" Grid.Row="5" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <TextBlock Grid.Row="6" Text="Budget" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="BudgetText" Grid.Row="6" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <TextBlock Grid.Row="3" Text="Creato" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="CreatedText" Grid.Row="3" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <TextBlock Grid.Row="4" Text="Aggiornato" Style="{StaticResource MutedText}" Margin="0,0,0,12"/><TextBlock x:Name="UpdatedText" Grid.Row="4" Grid.Column="1" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="0,0,0,12"/>
                 </Grid>

@@ -82,6 +82,21 @@ CREATE TABLE IF NOT EXISTS ProjectConstraints (
     Notes TEXT,
     UNIQUE(ProjectId, ConstraintKey)
 );
+CREATE TABLE IF NOT EXISTS ProjectPages (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ProjectId INTEGER NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
+    Name TEXT NOT NULL,
+    Notes TEXT,
+    ToClarify INTEGER NOT NULL DEFAULT 0,
+    FeatureIds TEXT NOT NULL DEFAULT '[]',
+    SortOrder INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS ProjectAnswers (
+    ProjectId INTEGER NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
+    QuestionKey TEXT NOT NULL,
+    Answer TEXT NOT NULL,
+    PRIMARY KEY (ProjectId, QuestionKey)
+);
 CREATE TABLE IF NOT EXISTS Scenarios (
     Id INTEGER PRIMARY KEY AUTOINCREMENT,
     ProjectId INTEGER NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
@@ -122,6 +137,7 @@ CREATE TABLE IF NOT EXISTS Settings (
 );
 CREATE INDEX IF NOT EXISTS idx_projects_client ON Projects(ClientId);
 CREATE INDEX IF NOT EXISTS idx_projectfeatures_project ON ProjectFeatures(ProjectId);
+CREATE INDEX IF NOT EXISTS idx_projectpages_project ON ProjectPages(ProjectId);
 CREATE INDEX IF NOT EXISTS idx_quotes_project ON Quotes(ProjectId);
 CREATE INDEX IF NOT EXISTS idx_sentiment_project ON SentimentLogs(ProjectId);
 ";

@@ -103,36 +103,6 @@
                             </WrapPanel>
                         </StackPanel>
                     </ContentControl>
-
-                    <ContentControl Style="{StaticResource Bezel}" Padding="20,20,20,8">
-                        <StackPanel>
-                            <TextBlock Text="Trascrizione" Style="{StaticResource CardTitle}"/>
-                            <TextBlock Text="Motore di riconoscimento vocale" Style="{StaticResource MutedText}" Margin="0,2,0,16"/>
-                            <Grid Margin="0,0,0,14">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="Motore" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="SpeechEngineCombo" AutomationProperties.Name="Motore">
-                                        <ComboBoxItem Content="Vosk"/>
-                                        <ComboBoxItem Content="Whisper"/>
-                                        <ComboBoxItem Content="Google"/>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Lingua" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="SpeechLanguageCombo" AutomationProperties.Name="Lingua">
-                                        <ComboBoxItem Content="it-IT"/>
-                                        <ComboBoxItem Content="en-US"/>
-                                        <ComboBoxItem Content="de-DE"/>
-                                        <ComboBoxItem Content="fr-FR"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Microfono" Style="{StaticResource FieldLabel}"/><TextBox x:Name="MicrophoneBox" AutomationProperties.Name="Microfono"/></StackPanel>
-                            <CheckBox x:Name="SaveAudioCheck" Content="Salva gli audio" Margin="0,2,0,14"/>
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,14"><TextBlock Text="Percorso audio" Style="{StaticResource FieldLabel}"/><TextBox x:Name="AudioSavePathBox" AutomationProperties.Name="Percorso audio"/></StackPanel>
-                        </StackPanel>
-                    </ContentControl>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

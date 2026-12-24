@@ -85,6 +85,9 @@ public class FeatureItem
     public string Category => Feature.Category.ToString();
     public string Priority { get; set; }
 
+    /// <summary>Notes about this feature in the open project.</summary>
+    public string? Notes { get; set; }
+
     public bool IsMandatory => Feature.IsMandatory;
 
     /// <summary>Only features added by the user can be edited or removed.</summary>

@@ -16,6 +16,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -25,7 +26,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Project identity -->
-        <Grid Grid.ColumnSpan="3" Margin="6,0,6,16">
+        <Grid Grid.ColumnSpan="3" Margin="6,0,6,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" MaxWidth="240"/>
                 <ColumnDefinition Width="*"/>
@@ -60,8 +61,159 @@
             </StackPanel>
         </Grid>
 
+        <!-- Sections -->
+        <Border Grid.Row="1" Grid.ColumnSpan="3" HorizontalAlignment="Left" Margin="6,0,6,12" Padding="4" CornerRadius="21"
+                Background="{DynamicResource color-surface}" BorderBrush="{DynamicResource color-border}" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="FeaturesTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Funzionalità" IsChecked="True" Checked="Section_Changed"/>
+                <RadioButton x:Name="QuestionsTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Domande guida" Checked="Section_Changed"/>
+                <RadioButton x:Name="PagesTab" Style="{StaticResource SectionTab}" GroupName="Section" Content="Pagine e appunti" Checked="Section_Changed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Guided questions -->
+        <ContentControl x:Name="QuestionsPanel" Grid.Row="2" Style="{StaticResource Bezel}" Padding="12,14,6,8" Visibility="Collapsed">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="10,0,14,12">
+                    <TextBlock x:Name="AnsweredText" DockPanel.Dock="Right" Style="{StaticResource MutedText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock Text="Domande guida" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl x:Name="QuestionsList" Margin="10,0,8,0" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Section}" Visibility="{Binding SectionVisibility}" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,8,0,8"/>
+                                    <Border BorderBrush="{DynamicResource color-surface-muted}" BorderThickness="0,1,0,0" Padding="0,12,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                            <TextBox Text="{Binding Answer, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding TextVisibility}" Margin="0,0,0,6"
+                                                     TextWrapping="Wrap" AutomationProperties.Name="{Binding Text}"/>
+                                            <ItemsControl ItemsSource="{Binding Options}" Visibility="{Binding OptionsVisibility}" Focusable="False">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate><ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}" IsChecked="{Binding IsChosen}"/></DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding Hints}" Focusable="False">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid>
+                                                            <Button Style="{StaticResource SmallButton}" ui:Ui.Icon="{StaticResource icon-plus}" Content="{Binding Label}" Visibility="{Binding AddVisibility}"
+                                                                    ToolTip="Aggiungi alla proposta" Click="Hint_Click"/>
+                                                            <TextBlock Visibility="{Binding AddedVisibility}" Style="{StaticResource MutedText}" Margin="2,0,14,6" VerticalAlignment="Center"><Run Text="{Binding Label, Mode=OneWay}"/><Run Text=": nella proposta"/></TextBlock>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </ContentControl>
+
+        <!-- Pages and notes -->
+        <Grid x:Name="PagesPanel" Grid.Row="2" Grid.ColumnSpan="3" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="348"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <ContentControl Style="{StaticResource Bezel}" Padding="0,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="18,14,12,14">
+                        <TextBlock x:Name="PagesTitle" Text="Pagine" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" ui:Ui.Icon="{StaticResource icon-plus}" Content="Aggiungi" Margin="8,0,0,0" Click="AddPage_Click"/>
+                            <TextBox x:Name="NewPageBox" ui:Ui.Placeholder="Nome della pagina" AutomationProperties.Name="Nome della nuova pagina" MaxLength="80" KeyDown="NewPage_KeyDown"/>
+                        </DockPanel>
+                        <ItemsControl x:Name="PageIdeas" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><Button Style="{StaticResource SmallButton}" Content="{Binding}" ToolTip="Aggiungi questa pagina" Click="PageIdea_Click"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ListBox x:Name="PagesList" Style="{StaticResource PlanList}" ItemContainerStyle="{StaticResource PlanRow}" Margin="0,6,0,0"
+                                 AutomationProperties.Name="Pagine" SelectionChanged="PlanItem_Selected">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="Da chiarire" Visibility="{Binding ClarifyVisibility}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource color-warning}" Margin="8,1,0,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Preview}" Style="{StaticResource OptionalLine}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="Funzionalità scelte" Style="{StaticResource CardTitle}" Margin="0,20,0,8"/>
+                        <TextBlock x:Name="NoPlanFeatures" Text="Nessuna funzionalità scelta." Style="{StaticResource MutedText}"/>
+                        <ListBox x:Name="PlanFeaturesList" Style="{StaticResource PlanList}" ItemContainerStyle="{StaticResource PlanRow}"
+                                 AutomationProperties.Name="Funzionalità scelte" SelectionChanged="PlanItem_Selected">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Preview}" Style="{StaticResource OptionalLine}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </ContentControl>
+
+            <ContentControl Grid.Column="2" Style="{StaticResource Bezel}" Padding="22,18">
+                <Grid>
+                    <TextBlock x:Name="NoPlanItem" Text="Aggiungi una pagina, o scegli una funzionalità, per prendere appunti." Style="{StaticResource MutedText}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <Grid x:Name="PlanEditor" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*" MinHeight="90"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Visibility="{Binding PageVisibility}">
+                            <TextBlock Text="Nome della pagina" Style="{StaticResource FieldLabel}"/>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-up}" ToolTip="Sposta su" AutomationProperties.Name="Sposta su" Click="PageUp_Click"/>
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-chevron}" ToolTip="Sposta giù" AutomationProperties.Name="Sposta giù" Click="PageDown_Click"/>
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-trash}" ToolTip="Elimina pagina" AutomationProperties.Name="Elimina pagina" Click="RemovePage_Click"/>
+                                </StackPanel>
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontWeight="SemiBold" MaxLength="80" AutomationProperties.Name="Nome della pagina"/>
+                            </DockPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding DisplayName}" Visibility="{Binding FeatureVisibility}" Style="{StaticResource CardTitle}" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Row="1" Text="Appunti" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                        <TextBox x:Name="PlanNotesBox" Grid.Row="2" Style="{StaticResource NoteBox}" Height="NaN" ui:Ui.Placeholder="Contenuti, richieste, esempi da seguire..."
+                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Appunti"/>
+                        <StackPanel Grid.Row="3" Visibility="{Binding PageVisibility}">
+                            <CheckBox Content="Da chiarire con il cliente" IsChecked="{Binding ToClarify}" Margin="0,14,0,0"/>
+                            <TextBlock Text="Funzionalità in questa pagina" Style="{StaticResource FieldLabel}" Margin="0,16,0,8"/>
+                            <ScrollViewer MaxHeight="152" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsControl x:Name="PageFeatures" Focusable="False">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding IsLinked}"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </ContentControl>
+        </Grid>
+
         <!-- Features -->
-        <ContentControl Grid.Row="1" Style="{StaticResource Bezel}" Padding="12,14,6,8">
+        <ContentControl x:Name="FeaturesPanel" Grid.Row="2" Style="{StaticResource Bezel}" Padding="12,14,6,8">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -144,7 +296,7 @@
         </ContentControl>
 
         <!-- Estimate and context -->
-        <Grid Grid.Row="1" Grid.Column="2">
+        <Grid x:Name="EstimatePanel" Grid.Row="2" Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -164,7 +316,25 @@
             <ContentControl Grid.Row="1" Style="{StaticResource Bezel}" Padding="0,4">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel Margin="20,14,12,14">
-                        <TextBlock Text="Condizioni" Style="{StaticResource CardTitle}" FontSize="15" Margin="0,0,0,10"/>
+                        <TextBlock Text="Budget del cliente (€)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="BudgetBox" Style="{StaticResource NumberBox}" MaxLength="14" ui:Ui.Placeholder="Non indicato" AutomationProperties.Name="Budget del cliente in euro" TextChanged="Budget_Changed"/>
+                        <TextBlock x:Name="BudgetHint" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Margin="1,7,0,0" AutomationProperties.LiveSetting="Polite"/>
+                        <ItemsControl x:Name="DeferList" Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Rimanda" Margin="10,0,0,6" VerticalAlignment="Center"
+                                                AutomationProperties.Name="{Binding Label}" ToolTip="Passa a Won't: resta nel brief come rimandata" Click="Defer_Click"/>
+                                        <StackPanel VerticalAlignment="Center" Margin="1,0,0,6">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" FontSize="12"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Condizioni" Style="{StaticResource CardTitle}" FontSize="15" Margin="0,14,0,10"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <StackPanel>

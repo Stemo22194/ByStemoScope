@@ -33,8 +33,19 @@ public class PdfService
         var assembly = typeof(PdfService).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("Fonts.")))
         {
-            using var font = assembly.GetManifestResourceStream(name)!;
-            FontManager.RegisterFontWithCustomName(name.Contains(Display) ? Display : Body, font);
+            var isDisplay = name.Contains(Display);
+            Register(isDisplay ? Display : Body);
+
+            // QuestPDF always ends its fallback list with Lato, which it reads from a file next to the
+            // executable. The app is a single file, so Inter answers to that name as well.
+            if (!isDisplay)
+                Register("Lato");
+
+            void Register(string family)
+            {
+                using var font = assembly.GetManifestResourceStream(name)!;
+                FontManager.RegisterFontWithCustomName(family, font);
+            }
         }
     }
 

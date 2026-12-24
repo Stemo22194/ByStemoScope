@@ -43,12 +43,6 @@ public partial class SettingsPage : Page
         DomainBox.Text = _settings.DomainCost.ToString();
         MaintenanceBox.Text = _settings.MaintenanceCostYear1.ToString();
 
-        SelectCombo(SpeechEngineCombo, _settings.SpeechEngine);
-        SelectCombo(SpeechLanguageCombo, _settings.SpeechLanguage);
-        SaveAudioCheck.IsChecked = _settings.SaveAudio;
-        AudioSavePathBox.Text = _settings.AudioSavePath ?? string.Empty;
-        MicrophoneBox.Text = _settings.MicrophoneDevice ?? string.Empty;
-
         SmtpHostBox.Text = _settings.SmtpHost ?? string.Empty;
         SmtpPortBox.Text = _settings.SmtpPort.ToString();
         SmtpUserBox.Text = _settings.SmtpUser ?? string.Empty;
@@ -63,12 +57,6 @@ public partial class SettingsPage : Page
         SaveStatus.Text = string.Empty;
         SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-text-muted");
         UpdateThemeButtons();
-    }
-
-    private static void SelectCombo(ComboBox combo, string value)
-    {
-        var item = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Content == value);
-        combo.SelectedItem = item ?? combo.Items.Cast<ComboBoxItem>().FirstOrDefault();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -115,12 +103,6 @@ public partial class SettingsPage : Page
         _settings.HostingCostAnnual = hosting;
         _settings.DomainCost = domain;
         _settings.MaintenanceCostYear1 = maintenance;
-
-        _settings.SpeechEngine = (SpeechEngineCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? _settings.SpeechEngine;
-        _settings.SpeechLanguage = (SpeechLanguageCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? _settings.SpeechLanguage;
-        _settings.SaveAudio = SaveAudioCheck.IsChecked == true;
-        _settings.AudioSavePath = AudioSavePathBox.Text.Trim();
-        _settings.MicrophoneDevice = MicrophoneBox.Text.Trim();
 
         _settings.SmtpHost = SmtpHostBox.Text.Trim();
         _settings.SmtpPort = port;

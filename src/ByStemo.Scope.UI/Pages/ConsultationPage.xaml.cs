@@ -52,6 +52,7 @@ public partial class ConsultationPage : Page
     private decimal _discount;
     private bool _isSaving;
     private bool _isLoaded;
+    private Window? _window;
 
 public ConsultationPage(Client client)
     {
@@ -98,6 +99,16 @@ public ConsultationPage(Client client)
         ConstraintsList.ItemsSource = _constraintItems;
 
         Loaded += async (_, _) => await LoadAsync();
+        Loaded += (_, _) =>
+        {
+            _window = Window.GetWindow(this);
+            if (_window != null) _window.Closing += SavePending;
+        };
+        Unloaded += (sender, e) =>
+        {
+            if (_window != null) _window.Closing -= SavePending;
+            SavePending(sender, e);
+        };
     }
 
 public ConsultationPage(Client client, int projectId) : this(client)
@@ -120,6 +131,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
             }
 
             await LoadFeaturesAsync();
+            LoadPlan();
         }
         catch (Exception ex)
         {
@@ -149,6 +161,8 @@ public ConsultationPage(Client client, int projectId) : this(client)
         StatusCombo.SelectedItem = project.Status;
         NotesBox.Text = project.Notes ?? string.Empty;
         PaymentCombo.SelectedIndex = Array.IndexOf(PaymentModes, project.PaymentMode);
+        _budget = project.BudgetIndicative;
+        BudgetBox.Text = _budget?.ToString("0.##") ?? string.Empty;
         _discount = project.Discount;
         DiscountBox.Text = _discount == 0 ? string.Empty : _discount.ToString("0.##");
 
@@ -186,6 +200,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
             {
                 item.IsSelected = true;
                 item.Priority = saved.Priority.ToString();
+                item.Notes = saved.Notes;
             }
             return item;
         }).ToList();
@@ -207,6 +222,8 @@ public ConsultationPage(Client client, int projectId) : this(client)
         }
 
         ApplyFilter();
+        BuildQuestions();
+        ShowPageIdeas();
         UpdateAll();
     }
 
@@ -268,7 +285,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
         }
 
         _allFeatureItems[_allFeatureItems.IndexOf(item)] =
-            new FeatureItem(feature) { IsSelected = item.IsSelected, Priority = item.Priority };
+            new FeatureItem(feature) { IsSelected = item.IsSelected, Priority = item.Priority, Notes = item.Notes };
         ApplyFilter();
         UpdateAll();
     }
@@ -381,6 +398,8 @@ public ConsultationPage(Client client, int projectId) : this(client)
         EstimateMetaText.Text = $"{days} giorni · {project.PricedFeatures.Count()} funzionalità"
             + (_discount > 0 ? $" · sconto {UIHelpers.FormatCurrency(_discount)}" : string.Empty);
         ShowDiscountHint(cost);
+        ShowBudget(project, cost);
+        RefreshHints();
 
         ClientViewFeatures.ItemsSource = project.PricedFeatures
             .Select(pf => pf.Feature?.Name ?? string.Empty)
@@ -434,8 +453,8 @@ public ConsultationPage(Client client, int projectId) : this(client)
             Notes = NotesBox.Text,
             Discount = _discount,
             PaymentMode = PaymentModes[Math.Max(0, PaymentCombo.SelectedIndex)],
+            BudgetIndicative = _budget,
             // Not editable here: keep what is already stored.
-            BudgetIndicative = _existing?.BudgetIndicative,
             TranscriptPath = _existing?.TranscriptPath,
             AudioPath = _existing?.AudioPath
         };
@@ -447,7 +466,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
             {
                 CustomDays = saved?.CustomDays,
                 CustomPrice = saved?.CustomPrice,
-                Notes = saved?.Notes,
+                Notes = item.Notes,
                 FeatureId = item.Feature.Id,
                 Feature = item.Feature,
                 Priority = Enum.Parse<FeaturePriority>(item.Priority)
@@ -527,6 +546,8 @@ public ConsultationPage(Client client, int projectId) : this(client)
                 });
             }
 
+            await _projectRepo.SavePlanAsync(_projectId, _pages.Select(page => page.ToPage()).ToList(), CurrentAnswers());
+
             SaveStatus.Text = $"Salvato {DateTime.Now:HH:mm:ss}";
             SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-success");
         }
@@ -534,7 +555,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
         {
             SaveStatus.Text = "Errore nel salvataggio";
             SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-danger");
-            Debug.WriteLine(ex);
+            Log.Error(ex, "Salvataggio della consulenza non riuscito");
         }
         finally
         {
@@ -572,12 +593,20 @@ public ConsultationPage(Client client, int projectId) : this(client)
                 throw new InvalidOperationException("Consulenza non salvata");
 
             var brief = await BriefArchive.CreateAsync(_db, _pdf, BuildBrief(), _settings, ThemeManager.CurrentTheme);
-            Process.Start(new ProcessStartInfo(brief.PdfPath!) { UseShellExecute = true });
+            try
+            {
+                Process.Start(new ProcessStartInfo(brief.PdfPath!) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Brief non aperto");
+                MessageBox.Show($"Il brief è pronto, ma non c'è un programma per aprire i PDF.\n\nLo trovi qui:\n{brief.PdfPath}", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Brief non generato o non aperto");
-            MessageBox.Show("Non è stato possibile generare o aprire il brief. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Log.Error(ex, "Brief non generato");
+            MessageBox.Show("Non è stato possibile generare il brief. Riprova.", "ByStemo Scope", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
