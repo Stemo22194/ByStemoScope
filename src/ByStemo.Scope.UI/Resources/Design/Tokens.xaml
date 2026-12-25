@@ -14,6 +14,18 @@
     <Geometry x:Key="monogram-accent-geometry">M 49,53 L 67,73 L 91,74 L 97,78 L 96,87 L 79,109 L 99,109 L 121,81 L 121,68 L 116,61 L 110,58 L 85,53 Z M 30,32 L 38,42 L 47,38 L 58,38 L 68,40 L 112,40 L 99,23 L 92,19 L 43,19 L 39,20 Z</Geometry>
     <Geometry x:Key="monogram-primary-geometry">M 22,43 L 13,56 L 12,63 L 14,69 L 51,108 L 69,109 L 76,100 L 61,89 L 26,51 Z</Geometry>
 
+    <!-- The program's own mark, the same drawing as AppIcon.ico -->
+    <DrawingImage x:Key="app-mark">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#F4F4F1"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,128,128" RadiusX="26" RadiusY="26"/></GeometryDrawing.Geometry></GeometryDrawing>
+                <GeometryDrawing Brush="#4778E8" Geometry="M 33,19 L 84,19 L 71,37 L 37,37 L 37,71 L 19,84 L 19,33 Z"/>
+                <GeometryDrawing Brush="#17191E" Geometry="M 95,109 L 44,109 L 57,91 L 91,91 L 91,57 L 109,44 L 109,95 Z"/>
+                <GeometryDrawing Brush="#4778E8" Geometry="M 55,47 L 81,47 L 81,73 L 73,81 L 47,81 L 47,55 Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- Line icons on a 24x24 grid, drawn by ui:Icon -->
     <Geometry x:Key="icon-dashboard">M4,4 H10 V13 H4 Z M14,4 H20 V9 H14 Z M14,13 H20 V20 H14 Z M4,17 H10 V20 H4 Z</Geometry>
     <Geometry x:Key="icon-plus">M12,5.5 V18.5 M5.5,12 H18.5</Geometry>

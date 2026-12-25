@@ -88,12 +88,7 @@
         <Border Margin="12,8,0,12" CornerRadius="22" Background="{DynamicResource color-surface-inverse}" Padding="12,22,12,16">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,26">
-                    <Viewbox Width="42" Height="38">
-                        <Canvas Width="140" Height="125">
-                            <Path Data="{StaticResource monogram-accent-geometry}" Fill="{DynamicResource color-accent}"/>
-                            <Path Data="{StaticResource monogram-primary-geometry}" Fill="{DynamicResource color-text-inverse}"/>
-                        </Canvas>
-                    </Viewbox>
+                    <Image Source="{StaticResource app-mark}" Width="38" Height="38"/>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="BY STEMO" FontFamily="{StaticResource font-display}" FontSize="15" FontWeight="ExtraBold"
                                    Foreground="{DynamicResource color-text-inverse}"/>

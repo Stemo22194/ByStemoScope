@@ -20,6 +20,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
 OutputBaseFilename=ByStemo.Scope-Setup-{#MyAppVersion}
+SetupIconFile=..\src\ByStemo.Scope.UI\Resources\AppIcon.ico
 SetupLogging=yes
 WizardStyle=modern
 Compression=lzma2/ultra64
