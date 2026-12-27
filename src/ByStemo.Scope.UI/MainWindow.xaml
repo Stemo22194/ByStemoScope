@@ -2,6 +2,7 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="clr-namespace:ByStemo.Scope.UI"
+      xmlns:views="clr-namespace:ByStemo.Scope.UI.Views"
         Title="ByStemo Scope"
         Icon="Resources/AppIcon.ico"
         Width="1280" Height="820"
@@ -119,10 +120,13 @@
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <DockPanel Margin="28,20,24,16" MinHeight="48">
+            <views:UpdateBar/>
+
+            <DockPanel Grid.Row="1" Margin="28,20,24,16" MinHeight="48">
                 <Button x:Name="NewConsultationButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="20,0,0,0"
                         ui:Ui.Icon="{StaticResource icon-plus}" Content="Nuova consulenza" ToolTip="Ctrl+N" Click="NewConsultation_Click"/>
                 <StackPanel VerticalAlignment="Center">
@@ -131,7 +135,7 @@
                 </StackPanel>
             </DockPanel>
 
-            <Frame x:Name="ContentHost" Grid.Row="1" NavigationUIVisibility="Hidden" Focusable="False" Margin="22,0,18,12"/>
+            <Frame x:Name="ContentHost" Grid.Row="2" NavigationUIVisibility="Hidden" Focusable="False" Margin="22,0,18,12"/>
         </Grid>
     </Grid>
 </Window>

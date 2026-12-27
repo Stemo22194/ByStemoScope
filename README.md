@@ -30,6 +30,16 @@ powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
 
 I dati stanno in `%APPDATA%\ByStemo\Scope`. La variabile `BYSTEMO_SCOPE_DATA` sposta tutto in un'altra cartella, per le prove.
 
+## Aggiornamenti
+
+All'apertura Scope chiede a GitHub se c'è una versione più recente e, se c'è, la propone in una barra in alto. Non invia dati sui clienti o sul lavoro. Senza internet non mostra nulla.
+
+L'avviso compare quando su GitHub c'è una release con:
+
+- un tag più alto della versione installata, per esempio `v1.3`, uguale a `<Version>` nel progetto UI e a `MyAppVersion` nello script dell'installer;
+- l'installer `ByStemo.Scope-Setup-….exe` allegato;
+- "pre-release" non selezionato, dalla 1.0 in poi. Prima della 1.0 valgono anche le pre-release.
+
 ## Licenza
 
 Copyright 2026 By Stemo. Il codice è distribuito con licenza [Apache 2.0](LICENSE): si può usare, modificare e vendere, conservando licenza e crediti. Nome, logo e motto By Stemo sono esclusi: le regole sono in [MARCHIO.md](MARCHIO.md). Componenti di altri autori e relative licenze sono in [NOTICE](NOTICE) e nella cartella [licenze](licenze).
