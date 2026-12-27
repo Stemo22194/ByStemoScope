@@ -129,7 +129,7 @@ public partial class ConsultationPage
         // Sending makes a draft a proposal; doing it later would turn the same quote into another version.
         if (project.Status == ProjectStatus.Draft)
             project.Status = ProjectStatus.Proposed;
-        return await DocumentArchive.CreateAsync(DocumentKind.Quote, _db, _pdf, project, _settings, ThemeManager.CurrentTheme);
+        return await DocumentArchive.CreateAsync(DocumentKind.Quote, _db, _pdf, project, _settings, _models.Get(_settings.DocumentModel), ThemeManager.CurrentTheme);
     }
 
     private async Task CountDownAsync(string message)

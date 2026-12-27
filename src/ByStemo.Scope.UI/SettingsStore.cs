@@ -32,6 +32,9 @@ public static class SettingsStore
             Log.Error(ex, "Lettura delle impostazioni non riuscita: uso i valori predefiniti");
         }
 
+        // Before models existed the documents were always those of By Stemo.
+        if (settings != null)
+            settings.DocumentModel ??= ModelLibrary.FirstChoice(settings.CompanyName);
         settings ??= new AppSettings();
         settings.MailflareKey = Unprotect(settings.MailflareKey);
         settings.DatabasePath = databasePath;

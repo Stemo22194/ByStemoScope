@@ -19,11 +19,11 @@ public static class DocumentArchive
     private static string Folder(int projectId) => Path.Combine(AppPaths.DataFolder, "Brief", projectId.ToString());
 
     /// <summary>Creates a new version, or returns the last one when nothing has changed.</summary>
-    public static async Task<Quote> CreateAsync(DocumentKind kind, DatabaseInitializer db, PdfService pdf, Project project, AppSettings settings, string theme)
+    public static async Task<Quote> CreateAsync(DocumentKind kind, DatabaseInitializer db, PdfService pdf, Project project, AppSettings settings, DocumentModel model, string theme)
     {
         var quotes = new QuoteRepository(db);
         var last = (await quotes.GetByProjectAsync(project.Id)).FirstOrDefault(quote => quote.Kind == kind);
-        var fingerprint = Fingerprint(kind, project, settings, theme);
+        var fingerprint = Fingerprint(kind, project, settings, model, theme);
         if (last != null && last.Notes == fingerprint && File.Exists(last.PdfPath))
             return last;
 
@@ -46,7 +46,7 @@ public static class DocumentArchive
         var draft = quote.PdfPath + ".tmp";
         try
         {
-            await Task.Run(() => pdf.Generate(kind, project, settings, theme, draft, quote.Version));
+            await Task.Run(() => pdf.Generate(kind, project, settings, model, theme, draft, quote.Version));
             File.Move(draft, quote.PdfPath, overwrite: true);
         }
         finally
@@ -78,12 +78,16 @@ public static class DocumentArchive
         return name.Length > 60 ? name[..60].TrimEnd() : name.TrimEnd('.');
     }
 
+    // The logo may be replaced by another with the same name.
+    private static string? LogoStamp(AppSettings s)
+        => File.Exists(s.CompanyLogoPath) ? $"{s.CompanyLogoPath} {File.GetLastWriteTimeUtc(s.CompanyLogoPath):O}" : null;
+
     // Everything printed on the document, date included.
-    private static string Fingerprint(DocumentKind kind, Project p, AppSettings s, string theme)
+    private static string Fingerprint(DocumentKind kind, Project p, AppSettings s, DocumentModel model, string theme)
     {
         var content = JsonSerializer.Serialize(new
         {
-            theme, Day = DateTime.Today, p.Title, p.ProjectType, p.Status, p.PaymentMode,
+            Model = model.ToJson(), Logo = LogoStamp(s), Palette = model.FollowsPalette ? theme : null, Day = DateTime.Today, p.Title, p.ProjectType, p.Status, p.PaymentMode,
             p.EstimatedDays, p.EstimatedCost, p.FinalCost, p.Discount,
             Client = new { p.Client?.CompanyName, p.Client?.ContactName, p.Client?.Email, p.Client?.Phone, p.Client?.Sector },
             Features = p.ProjectFeatures.Select(f => new { f.Feature?.Name, f.Feature?.Description, f.Feature?.Category, f.Priority, f.EffectiveDays }),

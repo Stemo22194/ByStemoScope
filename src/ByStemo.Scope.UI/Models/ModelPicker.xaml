@@ -1,0 +1,13 @@
+<UserControl x:Class="ByStemo.Scope.UI.Models.ModelPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <ComboBox x:Name="ModelBox" AutomationProperties.Name="Modello dei documenti" SelectionChanged="ModelBox_Changed"/>
+        <WrapPanel Margin="0,10,0,0">
+            <Button x:Name="EditButton" Content="Personalizza" Margin="0,0,8,8" Click="Edit_Click"/>
+            <Button Content="Importa" Margin="0,0,8,8" ToolTip="Un modello salvato, oppure la tua carta intestata in PDF, PNG, JPG o SVG" Click="Import_Click"/>
+            <Button Content="Esporta" Margin="0,0,8,8" ToolTip="Salva il modello in un file, per usarlo su un altro computer" Click="Export_Click"/>
+            <Button x:Name="DeleteButton" Content="Elimina" Margin="0,0,0,8" Click="Delete_Click"/>
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

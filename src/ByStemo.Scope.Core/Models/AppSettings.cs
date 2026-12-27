@@ -3,7 +3,7 @@
 public class AppSettings
 {
     // Company
-    public string CompanyName { get; set; } = "By Stemo";
+    public string CompanyName { get; set; } = "";
     public string? CompanyLogoPath { get; set; }
     public string? CompanyEmail { get; set; }
     public string? CompanyPhone { get; set; }
@@ -30,6 +30,8 @@ public class AppSettings
     public string? QuoteTerms { get; set; }
     /// <summary>The document the consultation page offers first.</summary>
     public DocumentKind PreferredDocument { get; set; }
+    /// <summary>Id of the document model. Null in settings written before models existed.</summary>
+    public string? DocumentModel { get; set; }
 
     // Email, sent through the user's own Mailflare
     public string? MailflareUrl { get; set; }

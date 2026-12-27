@@ -41,6 +41,7 @@ public partial class ConsultationPage : Page
     private readonly FeatureRepository _featureRepo;
     private readonly IEstimationService _estimation;
     private readonly PdfService _pdf;
+    private readonly ModelLibrary _models;
     private readonly AppSettings _settings;
     private List<FeatureItem> _allFeatureItems = new();
     private List<FeatureItem> _filteredItems = new();
@@ -63,6 +64,7 @@ public ConsultationPage(Client client)
         _featureRepo = new FeatureRepository(_db);
         _estimation = App.Services.GetRequiredService<IEstimationService>();
         _pdf = App.Services.GetRequiredService<PdfService>();
+        _models = App.Services.GetRequiredService<ModelLibrary>();
         _settings = App.Services.GetRequiredService<AppSettings>();
 
         _saveTimer.Tick += OnSaveTimerTick;
@@ -652,7 +654,7 @@ public ConsultationPage(Client client, int projectId) : this(client)
             if (_projectId == 0)
                 throw new InvalidOperationException("Consulenza non salvata");
 
-            var document = await DocumentArchive.CreateAsync(kind, _db, _pdf, BuildDocument(), _settings, ThemeManager.CurrentTheme);
+            var document = await DocumentArchive.CreateAsync(kind, _db, _pdf, BuildDocument(), _settings, _models.Get(_settings.DocumentModel), ThemeManager.CurrentTheme);
             try
             {
                 Process.Start(new ProcessStartInfo(document.PdfPath!) { UseShellExecute = true });

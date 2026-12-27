@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ByStemo.Scope.Core\ByStemo.Scope.Core.csproj" />
     <ProjectReference Include="..\..\src\ByStemo.Scope.Data\ByStemo.Scope.Data.csproj" />
+    <ProjectReference Include="..\..\src\ByStemo.Scope.Services\ByStemo.Scope.Services.csproj" />
   </ItemGroup>
 
 </Project>

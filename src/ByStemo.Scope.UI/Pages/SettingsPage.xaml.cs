@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using ByStemo.Scope.Core.Models;
 using ByStemo.Scope.Data;
 using ByStemo.Scope.Services;
+using ByStemo.Scope.UI.Models;
 using Microsoft.Win32;
 using Serilog;
 
@@ -20,6 +21,16 @@ public partial class SettingsPage : Page
     {
         InitializeComponent();
         _settings = App.Services.GetRequiredService<AppSettings>();
+        Models.Documents = new[] { "Preventivo", "Brief", "Riepilogo" };
+        Models.Renderer = () =>
+        {
+            // The sample shows what is written in the fields, saved or not.
+            var studio = new AppSettings { VatPercent = 22 };
+            ReadCompany(studio);
+            var (pdf, theme) = (App.Services.GetRequiredService<PdfService>(), ThemeManager.CurrentTheme);
+            var kinds = new[] { DocumentKind.Quote, DocumentKind.Brief, DocumentKind.Recap };
+            return (model, document) => pdf.Pages(kinds[document], SampleProject.Create(), studio, model, theme)[0];
+        };
         Loaded += (_, _) =>
         {
             LoadSettings();
@@ -36,6 +47,8 @@ public partial class SettingsPage : Page
         CompanyVatBox.Text = _settings.CompanyVat ?? string.Empty;
         CompanyAddressBox.Text = _settings.CompanyAddress ?? string.Empty;
         CompanyWebsiteBox.Text = _settings.CompanyWebsite ?? string.Empty;
+        LogoBox.Text = _settings.CompanyLogoPath ?? string.Empty;
+        ShowModels(_settings.DocumentModel);
 
         HourlyRateBox.Text = _settings.HourlyRate.ToString();
         MinMarginBox.Text = _settings.MinimumMarginPercent.ToString();
@@ -103,14 +116,8 @@ public partial class SettingsPage : Page
         _settings.BackupRetentionCount = backupCount;
         _settings.BackupPath = backupPath;
 
-        _settings.CompanyName = string.IsNullOrWhiteSpace(CompanyNameBox.Text)
-            ? "By Stemo"
-            : CompanyNameBox.Text.Trim();
-        _settings.CompanyEmail = CompanyEmailBox.Text.Trim();
-        _settings.CompanyPhone = CompanyPhoneBox.Text.Trim();
-        _settings.CompanyVat = CompanyVatBox.Text.Trim();
-        _settings.CompanyAddress = CompanyAddressBox.Text.Trim();
-        _settings.CompanyWebsite = CompanyWebsiteBox.Text.Trim();
+        ReadCompany(_settings);
+        _settings.DocumentModel = Models.Selected.Id;
 
         _settings.HourlyRate = hourly;
         _settings.MinimumMarginPercent = minMargin;
@@ -138,8 +145,40 @@ public partial class SettingsPage : Page
         }
 
         ShowLastBackup();
+        ShowModels(_settings.DocumentModel);
         SaveStatus.Text = "Impostazioni salvate.";
         SaveStatus.SetResourceReference(TextBlock.ForegroundProperty, "color-success");
+    }
+
+    private void ReadCompany(AppSettings settings)
+    {
+        settings.CompanyName = CompanyNameBox.Text.Trim();
+        settings.CompanyEmail = CompanyEmailBox.Text.Trim();
+        settings.CompanyPhone = CompanyPhoneBox.Text.Trim();
+        settings.CompanyVat = CompanyVatBox.Text.Trim();
+        settings.CompanyAddress = CompanyAddressBox.Text.Trim();
+        settings.CompanyWebsite = CompanyWebsiteBox.Text.Trim();
+        settings.CompanyLogoPath = LogoBox.Text.Length == 0 ? null : LogoBox.Text;
+    }
+
+    private void ShowModels(string? selected)
+    {
+        NoLogoButton.IsEnabled = LogoBox.Text.Length > 0;
+        Models.Show(App.Services.GetRequiredService<ModelLibrary>(), _settings.CompanyName, selected);
+    }
+
+    private void NoLogo_Click(object sender, RoutedEventArgs e)
+    {
+        LogoBox.Text = string.Empty;
+        NoLogoButton.IsEnabled = false;
+    }
+
+    private void Logo_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Scegli il logo", Filter = "Immagini|*.png;*.jpg;*.jpeg;*.svg" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        LogoBox.Text = dialog.FileName;
+        NoLogoButton.IsEnabled = true;
     }
 
     // Empty fields are fine: email is optional.

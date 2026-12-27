@@ -1,0 +1,58 @@
+ByStemo Scope
+Copyright 2026 By Stemo
+
+Il codice è distribuito con licenza Apache 2.0: il testo è nel file LICENSE.
+
+Il nome, il logo e il motto By Stemo, con i relativi disegni, non sono
+compresi nella licenza. Le regole sono nel file MARCHIO.md.
+
+----
+
+Il programma comprende o usa componenti di altri autori, ciascuno con la
+propria licenza:
+
+- QuestPDF 2026.9.2
+  Marcin Ziąbek CodeFlint
+  Licenza: propria, non open source
+  Testo: licenze/QuestPDF.md e la cartella QuestPDF-dipendenze
+- Microsoft.Data.Sqlite 8.0.11
+  Microsoft Corporation
+  Licenza: MIT
+  Testo: licenze/MIT-Microsoft.txt
+- SQLitePCLRaw 2.1.6
+  Copyright 2014-2023 SourceGear, LLC
+  Licenza: Apache 2.0
+  Testo: LICENSE
+- SQLite
+  Licenza: pubblico dominio
+- CommunityToolkit.Mvvm 8.4.2
+  .NET Foundation and Contributors
+  Licenza: MIT
+  Testo: licenze/CommunityToolkit.md
+- Dapper 2.1.100
+  Copyright 2019 Stack Exchange, Inc.
+  Licenza: Apache 2.0
+  Testo: LICENSE
+- Serilog 4.4.2 e Serilog.Sinks.File 8.0.0
+  Copyright © Serilog Contributors
+  Licenza: Apache 2.0
+  Testo: LICENSE
+- Microsoft.Extensions.DependencyInjection
+  Microsoft Corporation
+  Licenza: MIT
+  Testo: licenze/MIT-Microsoft.txt
+- .NET 8 e Windows Desktop Runtime
+  .NET Foundation and Contributors
+  Licenza: MIT
+  Testo: licenze/DotNet.txt, DotNet-avvisi.txt e WindowsDesktop.txt
+- Windows SDK .NET
+  Microsoft Corporation
+  Licenza: https://aka.ms/WinSDKLicenseURL
+- Inter (caratteri)
+  Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter
+  Licenza: SIL Open Font License 1.1
+  Testo: licenze/Caratteri-OFL.txt
+- Manrope (caratteri)
+  Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
+  Licenza: SIL Open Font License 1.1
+  Testo: licenze/Caratteri-OFL.txt

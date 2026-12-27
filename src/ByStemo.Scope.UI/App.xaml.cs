@@ -61,6 +61,7 @@ public partial class App : Application
             services.AddSingleton<ISentimentService, SentimentService>();
             services.AddSingleton<PdfService>();
             services.AddSingleton<MailService>();
+            services.AddSingleton(_ => new ModelLibrary(AppPaths.ModelsFolder, (message, ex) => Log.Warning(ex, "{Message}", message)));
 
             services.AddSingleton(_ => SettingsStore.Load(dbInit, dbPath));
 
